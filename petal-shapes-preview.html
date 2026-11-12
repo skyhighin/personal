@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>花瓣形状预览 · 第二批</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0d1620;
+    color: #c8d8e4;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px 60px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #e8f0f6;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #7a8fa0;
+    margin-bottom: 40px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgb(255 255 255 / .04);
+    border: 1px solid rgb(255 255 255 / .08);
+    border-radius: 16px;
+    padding: 20px 16px;
+    position: relative;
+    overflow: hidden;
+    min-height: 340px;
+  }
+  .card-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #b8d0e0;
+    margin-bottom: 4px;
+  }
+  .card-desc {
+    font-size: 11px;
+    color: #6a7d8c;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .petal-stage {
+    position: relative;
+    height: 240px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgb(0 0 0 / .2);
+  }
+  .petal {
+    position: absolute;
+    opacity: 0;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0% { opacity: 0; transform: translate3d(0, -30px, 0) rotate(-10deg); }
+    10% { opacity: .7; }
+    85% { opacity: .7; }
+    100% { opacity: 0; transform: translate3d(40px, 260px, 0) rotate(120deg); }
+  }
+  .path-box {
+    margin-top: 12px;
+    background: rgb(0 0 0 / .3);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: "Consolas", "Monaco", monospace;
+    font-size: 9px;
+    color: #5a7080;
+    word-break: break-all;
+    line-height: 1.4;
+    max-height: 60px;
+    overflow: hidden;
+  }
+  .footer-note {
+    text-align: center;
+    margin-top: 36px;
+    font-size: 12px;
+    color: #5a6d7c;
+  }
+</style>
+</head>
+<body>
+
+<h1>花瓣形状预览 · 第二批</h1>
+<p class="subtitle">底部圆润肥大 &gt; 顶部 · 缺口左右不对称 · 整体左右不对称</p>
+
+<div class="grid">
+
+  <div class="card">
+    <div class="card-label">E · 左深右浅</div>
+    <div class="card-desc">缺口左边深右边浅，左侧整体鼓出比右侧宽</div>
+    <div class="petal-stage" id="stage-e"></div>
+    <div class="path-box" id="path-e"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">F · 右深左浅</div>
+    <div class="card-desc">缺口右边深左边浅，右侧整体鼓出比左侧宽</div>
+    <div class="petal-stage" id="stage-f"></div>
+    <div class="path-box" id="path-f"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">G · 缺口偏左</div>
+    <div class="card-desc">底部非常肥大，顶部窄，缺口整体偏左不在中心</div>
+    <div class="petal-stage" id="stage-g"></div>
+    <div class="path-box" id="path-g"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">H · 斜缺口</div>
+    <div class="card-desc">底部圆胖，缺口从左下斜向右上，像被斜切一刀</div>
+    <div class="petal-stage" id="stage-h"></div>
+    <div class="path-box" id="path-h"></div>
+  </div>
+
+</div>
+
+<p class="footer-note">选好后告诉我编号，我再替换到网站代码中</p>
+
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <clipPath id="petal-e" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M50 97 C34 96 18 88 14 72 C10 58 12 44 20 34 C25 27 32 23 39 23 C43 23 46 26 48 32 C49 35 49 37 50 37 C51 33 53 29 57 27 C62 24 68 25 73 29 C78 33 81 40 82 48 C83 58 80 70 74 80 C68 89 58 95 50 97 Z"/></clipPath>
+    <clipPath id="petal-f" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M50 97 C40 95 28 88 22 76 C16 64 14 52 18 42 C22 32 28 28 36 28 C40 28 44 30 47 34 C48 36 49 38 50 39 C51 34 53 28 56 22 C59 18 65 18 71 22 C77 26 82 34 84 44 C86 54 84 68 78 79 C72 89 62 95 50 97 Z"/></clipPath>
+    <clipPath id="petal-g" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M52 97 C36 96 20 88 16 72 C12 58 14 44 22 34 C27 27 34 23 41 24 C45 25 47 28 48 34 C48 38 47 41 45 42 C43 43 41 41 40 37 C39 33 40 29 42 26 C46 22 54 22 60 26 C66 30 70 38 70 48 C70 60 66 74 58 84 C50 92 52 96 52 97 Z"/></clipPath>
+    <clipPath id="petal-h" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M50 97 C34 96 18 88 14 72 C10 58 12 44 20 34 C25 27 32 23 39 23 C43 23 46 26 48 32 C49 35 50 37 52 36 C54 35 56 32 57 28 C58 24 57 21 55 20 C60 17 67 18 72 22 C77 26 81 34 82 44 C83 54 80 68 74 79 C68 89 58 95 50 97 Z"/></clipPath>
+  </defs>
+</svg>
+
+<script>
+  const shapes = [
+    { id: 'e', clip: 'petal-e', path: 'M50 97 C34 96 18 88 14 72 C10 58 12 44 20 34 C25 27 32 23 39 23 C43 23 46 26 48 32 C49 35 49 37 50 37 C51 33 53 29 57 27 C62 24 68 25 73 29 C78 33 81 40 82 48 C83 58 80 70 74 80 C68 89 58 95 50 97 Z' },
+    { id: 'f', clip: 'petal-f', path: 'M50 97 C40 95 28 88 22 76 C16 64 14 52 18 42 C22 32 28 28 36 28 C40 28 44 30 47 34 C48 36 49 38 50 39 C51 34 53 28 56 22 C59 18 65 18 71 22 C77 26 82 34 84 44 C86 54 84 68 78 79 C72 89 62 95 50 97 Z' },
+    { id: 'g', clip: 'petal-g', path: 'M52 97 C36 96 20 88 16 72 C12 58 14 44 22 34 C27 27 34 23 41 24 C45 25 47 28 48 34 C48 38 47 41 45 42 C43 43 41 41 40 37 C39 33 40 29 42 26 C46 22 54 22 60 26 C66 30 70 38 70 48 C70 60 66 74 58 84 C50 92 52 96 52 97 Z' },
+    { id: 'h', clip: 'petal-h', path: 'M50 97 C34 96 18 88 14 72 C10 58 12 44 20 34 C25 27 32 23 39 23 C43 23 46 26 48 32 C49 35 50 37 52 36 C54 35 56 32 57 28 C58 24 57 21 55 20 C60 17 67 18 72 22 C77 26 81 34 82 44 C83 54 80 68 74 79 C68 89 58 95 50 97 Z' },
+  ];
+
+  const colors = [
+    'rgb(248 228 238 / .78)',
+    'rgb(252 240 245 / .8)',
+    'rgb(244 218 232 / .75)',
+    'rgb(250 238 244 / .8)',
+  ];
+
+  shapes.forEach(shape => {
+    const stage = document.getElementById('stage-' + shape.id);
+    document.getElementById('path-' + shape.id).textContent = shape.path;
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div');
+      p.className = 'petal';
+      const size = 14 + Math.random() * 18;
+      p.style.width = size + 'px';
+      p.style.height = (size * 1.55) + 'px';
+      p.style.left = (5 + Math.random() * 85) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.clipPath = 'url(#' + shape.clip + ')';
+      p.style.filter = 'drop-shadow(0 0 6px rgb(255 190 210 / .25))';
+      p.style.animationDuration = (5 + Math.random() * 5) + 's';
+      p.style.animationDelay = (-Math.random() * 8) + 's';
+      stage.appendChild(p);
+    }
+  });
+</script>
+
+</body>
+</html>

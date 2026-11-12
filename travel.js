@@ -1,68 +1,8 @@
 // #region 配置与相册数据
 // 配置与数据：城市相册、照片路径与地图坐标共用同一城市 key。
 
-const albums = {
-  baoding: {name:'保定', photos:[{src:'assets/photos/baoding/1.jpg',caption:'保定'},{src:'assets/photos/baoding/2.jpg',caption:'保定'}]},
-  langfang: {name:'廊坊', photos:[{src:'assets/photos/langfang/1.jpg',caption:'廊坊'},{src:'assets/photos/langfang/2.jpg',caption:'廊坊'}]},
-  chengde: {name:'承德', photos:[{src:'assets/photos/chengde/1.jpg',caption:'承德'},{src:'assets/photos/chengde/2.jpg',caption:'承德'}]},
-  baotou: {name:'包头', photos:[{src:'assets/photos/baotou/1.jpg',caption:'包头'},{src:'assets/photos/baotou/2.jpg',caption:'包头'},{src:'assets/photos/baotou/3.jpg',caption:'包头'}]},
-  moscow: {name:'莫斯科', photos:Array.from({length:38},(_,index)=>({src:`assets/photos/moscow/${index+1}.jpg`,caption:'莫斯科'}))},
-  changbaishan: {name:'长白山', photos:[{src:'assets/photos/changbaishan/1.jpg',caption:'长白山'},{src:'assets/photos/changbaishan/2.jpg',caption:'长白山'}]},
-  changchun: {name:'长春', photos:[{src:'assets/photos/changchun/1.jpg',caption:'长春 · 旅行照片 1'},{src:'assets/photos/changchun/2.jpg',caption:'长春 · 旅行照片 2'}]},
-  harbin: {name:'哈尔滨', photos:[
-    {src:'assets/photos/harbin/1.jpg',caption:'哈尔滨 · 旅行照片 1'},
-    {src:'assets/photos/harbin/2.jpg',caption:'哈尔滨 · 旅行照片 2'},
-    {src:'assets/photos/harbin/3.jpg',caption:'哈尔滨 · 旅行照片 3'}
-  ]},
-  beijing: {name:'北京', photos:[]}, ganzhou:{name:'赣州',photos:[]},
-  nanjing:{name:'南京',photos:[]}, yancheng:{name:'盐城',photos:[]},
-  huizhou:{name:'惠州',photos:[]}, changzhi:{name:'长治',photos:[1,2,3,4,5,6,7,8].map(n=>({src:`assets/photos/changzhi/${n}.jpg`,caption:'长治'}))}
-};
-const setSequentialAlbumPhotos = (city, count) => {
-  albums[city].photos = Array.from({length: count}, (_, index) => ({
-    src: `assets/photos/${city}/${index + 1}.jpg`, caption: albums[city].name
-  }));
-};
-albums.tianjin = {name:'天津',photos:[1,2,3].map(n=>({src:`assets/photos/tianjin/${n}.jpg`,caption:'天津'}))};
-for (const [key,name] of Object.entries({taian:'泰安',qingdao:'青岛',weihai:'威海',suzhou:'苏州',shanghai:'上海',shenzhen:'深圳',nanchang:'南昌',changsha:'长沙',zhangjiajie:'张家界',chengdu:'成都',chongqing:'重庆'})) albums[key]={name,photos:[]};
-albums.lushan={name:'庐山',photos:[]};
-albums.wuhan={name:'武汉',photos:[]};
-albums.jian={name:'吉安',photos:[]};
-setSequentialAlbumPhotos('taian', 5);
-setSequentialAlbumPhotos('qingdao', 8);
-setSequentialAlbumPhotos('weihai', 7);
-setSequentialAlbumPhotos('yancheng', 3);
-setSequentialAlbumPhotos('suzhou', 9);
-setSequentialAlbumPhotos('nanjing', 9);
-setSequentialAlbumPhotos('lushan', 7);
-setSequentialAlbumPhotos('nanchang', 15);
-albums.nanchang.photos = [albums.nanchang.photos[13], albums.nanchang.photos[14], ...albums.nanchang.photos.slice(0,13)];
-setSequentialAlbumPhotos('shanghai', 8);
-setSequentialAlbumPhotos('huizhou', 5);
-setSequentialAlbumPhotos('shenzhen', 3);
-setSequentialAlbumPhotos('wuhan', 2);
-setSequentialAlbumPhotos('zhangjiajie', 7);
-setSequentialAlbumPhotos('changsha', 7);
-albums.changsha.photos = [...albums.changsha.photos.slice(5), ...albums.changsha.photos.slice(0,5)];
-setSequentialAlbumPhotos('chongqing', 14);
-albums.chongqing.photos = [albums.chongqing.photos[12], albums.chongqing.photos[13], ...albums.chongqing.photos.slice(0,12)];
-setSequentialAlbumPhotos('chengdu', 12);
-setSequentialAlbumPhotos('jian', 5);
-albums.ganzhou.sections=[
- {name:'赣州',photos:Array.from({length:60},(_,index)=>({src:`assets/photos/ganzhou/ganzhou/${index+1}.jpg`,caption:'赣州'}))},
- {name:'信丰',photos:Array.from({length:10},(_,index)=>({src:`assets/photos/ganzhou/xinfeng/${index+1}.jpg`,caption:'赣州 · 信丰'}))},
- {name:'宁都',photos:Array.from({length:3},(_,index)=>({src:`assets/photos/ganzhou/ningdu/${index+1}.jpg`,caption:'赣州 · 宁都'}))},
- {name:'崇义过埠中学',photos:Array.from({length:8},(_,index)=>({src:`assets/photos/ganzhou/chongyi-guobu/${index+1}.jpg`,caption:'赣州 · 崇义过埠中学'}))}
-];
-albums.beijing.sections=['I','II','III','IV'].flatMap(year=>['Fall','Spring'].map(season=>({name:`${year} ${season}`,photos:[]})));
-albums.beijing.sections[0].photos=Array.from({length:8},(_,index)=>({src:`assets/photos/beijing/1fall/${index+1}.jpg`,caption:'北京 · I Fall'}));
-albums.beijing.sections[1].photos=Array.from({length:8},(_,index)=>({src:`assets/photos/beijing/1spring/${index+1}.jpg`,caption:'北京 · I Spring'}));
-albums.beijing.sections[2].photos=Array.from({length:12},(_,index)=>({src:`assets/photos/beijing/2fall/${index+1}.jpg`,caption:'北京 · II Fall'}));
-albums.beijing.sections[3].photos=Array.from({length:10},(_,index)=>({src:`assets/photos/beijing/2spring/${index+1}.jpg`,caption:'北京 · II Spring'}));
-albums.beijing.sections[4].photos=Array.from({length:14},(_,index)=>({src:`assets/photos/beijing/3fall/${index+1}.jpg`,caption:'北京 · III Fall'}));
-albums.beijing.sections[5].photos=Array.from({length:12},(_,index)=>({src:`assets/photos/beijing/3spring/${index+1}.jpg`,caption:'北京 · III Spring'}));
-albums.beijing.sections[6].photos=Array.from({length:17},(_,index)=>({src:`assets/photos/beijing/4fall/${index+1}.jpg`,caption:'北京 · IV Fall'}));
-albums.beijing.sections[7].photos=Array.from({length:25},(_,index)=>({src:`assets/photos/beijing/4spring/${index+1}.jpg`,caption:'北京 · IV Spring'}));
+const albums = window.travelAlbums;
+if (!albums) throw new Error('照片资料未加载。请确认 photo-data.js 在 travel.js 之前加载。');
 // #endregion
 
 // #region 城市坐标与地图配置
@@ -77,7 +17,7 @@ const cityLocations = {
  changsha:[112.939,28.228,-10,20],zhangjiajie:[110.479,29.127,-12,-12],chengdu:[104.066,30.572,-10,-12],chongqing:[106.552,29.563,10,18]
 };
 const MAP_CONFIG = {
- url: 'assets/maps/china-map.svg',
+ url: 'assets/maps/china-map.svg?v=20260926-remove-bj-tj',
  svgNamespace: 'http://www.w3.org/2000/svg',
  projection: {longitudeStart: 73, latitudeTop: 54, xScale: 12, yScale: 15, xOffset: 30, yOffset: 25},
  zoom: {min: 1, max: 5, step: 1.18},
@@ -101,18 +41,20 @@ const SHORTCUT_CONFIG = {priorities: {beijing: 2, ganzhou: 1}};
 
 // 页面初始化：地图插入完成后，依次建立地图和相册交互。
 
-async function initializeTravelPage() {
+async function initializeTravelPage(mapHost, signal) {
 
  // #region 页面初始化与地图加载
  // 地图加载：外部 SVG 仍作为真正的内联 SVG 插入页面。
 
- const mapHost=document.querySelector('#china-map-host');
- const response=await fetch(MAP_CONFIG.url);
+ const response=await fetch(MAP_CONFIG.url,{signal});
  if(!response.ok)throw new Error(`无法加载地图：${response.status}`);
- const mapDocument=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
+ const mapMarkup=await response.text();
+ if(signal.aborted||!mapHost.isConnected)return;
+ const mapDocument=new DOMParser().parseFromString(mapMarkup,'image/svg+xml');
  const map=document.importNode(mapDocument.documentElement,true);
  if(map.nodeName.toLowerCase()!=='svg'||map.namespaceURI!==MAP_CONFIG.svgNamespace||!map.classList.contains('china-map'))throw new Error('地图文件格式无效。');
  mapHost.replaceChildren(map);
+ mapHost.removeAttribute('aria-busy');
  const shortcuts=document.querySelector('.city-shortcuts');
  // #endregion
 
@@ -203,7 +145,7 @@ for(const entry of cityEntries) {
  const name=albums[key].name;
  const pin=createSvgElement('g',{class:`city-pin${key==='moscow'?' moscow-pin':''}`,role:'button',tabindex:'0','data-city':key,'aria-label':`打开${name}相册`});
  if(key!=='moscow') {
-  pin.append(createSvgElement('line',{x1:x,y1:y,x2:x+dx,y2:y+dy-MAP_CONFIG.marker.leaderLineEndOffset,stroke:'#85a6bd','stroke-width':'.7','pointer-events':'none'}));
+  pin.append(createSvgElement('line',{x1:x,y1:y,x2:x+dx,y2:y+dy-MAP_CONFIG.marker.leaderLineEndOffset,class:'city-leader','stroke-width':'.7','pointer-events':'none'}));
   if(key==='beijing') {
    const points=Array.from({length:10},(_,index)=>{
     const angle=-Math.PI/2+index*Math.PI/5;
@@ -234,12 +176,24 @@ for(const {key} of shortcutEntries) {
 
 const albumDialog = document.querySelector('#city-album');
 const photoViewerDialog = document.querySelector('#photo-viewer');
+const photoStage = document.querySelector('#photo-stage');
+const fullPhoto = document.querySelector('#full-photo');
 let activeAlbum, activeAlbumKey, activeIndex = 0, activePhotos = [];
+let photoZoom = 1, photoPanX = 0, photoPanY = 0, photoZoomFrame, photoFitFrame, photoDrag;
+signal.addEventListener('abort', () => {
+  cancelPhotoFrames();
+  if(photoViewerDialog.open)photoViewerDialog.close();
+  if(albumDialog.open)albumDialog.close();
+  document.body.classList.remove('album-open');
+}, {once:true});
 const albumSectionNav=document.createElement('div');albumSectionNav.className='album-sections';
 document.querySelector('#album-grid').before(albumSectionNav);
 function openCityAlbum(key) {
   activeAlbum = albums[key];activeAlbumKey=key;
   if(!activeAlbum)return;
+  const quote=document.querySelector('#album-quote');
+  const hasQuote=Boolean(!activeAlbum.sections&&activeAlbum.quote&&activeAlbum.quote.trim()&&activeAlbum.quote.trim()!=='无');
+  quote.textContent=hasQuote?activeAlbum.quote.trim():'';quote.hidden=!hasQuote;
   if(activeAlbum.sections) renderCitySections(); else renderPhotoGrid(activeAlbum.photos,activeAlbum.name);
   if(!albumDialog.open)albumDialog.showModal(); document.body.classList.add('album-open');
 }
@@ -263,10 +217,13 @@ function renderCitySections() {
     button.onclick=()=>document.querySelector(`#${id}`)?.scrollIntoView?.({behavior:'smooth',block:'start'});
     albumSectionNav.append(button);
     const sectionElement=document.createElement('section');sectionElement.id=id;sectionElement.className='album-city-section';
-    const heading=document.createElement('h3');heading.textContent=section.name;
+    const headingWrap=document.createElement('div');headingWrap.className='album-section-heading';
+    const heading=document.createElement('h3');heading.textContent=section.name;headingWrap.append(heading);
+    const hasQuote=Boolean(section.quote&&section.quote.trim()&&section.quote.trim()!=='无');
+    if(hasQuote){const quote=document.createElement('p');quote.className='album-section-quote';quote.textContent=section.quote.trim();headingWrap.append(quote);}
     const photoGrid=document.createElement('div');photoGrid.className='album-grid';
     appendPhotoButtons(section.photos,photoGrid);
-    sectionElement.append(heading,photoGrid);grid.append(sectionElement);
+    sectionElement.append(headingWrap,photoGrid);grid.append(sectionElement);
   });
 }
 function renderPhotoGrid(photos,title) {
@@ -278,11 +235,58 @@ function renderPhotoGrid(photos,title) {
 }
 function renderPhotoViewer() {
   const photos=activePhotos; const photo=photos[activeIndex];
-  const img=document.querySelector('#full-photo'); img.src=photo.src;img.alt=photo.caption || activeAlbum.name;
-  document.querySelector('#photo-caption').textContent=photo.caption || '';
+  resetPhotoZoom();
+  fullPhoto.style.visibility='hidden';fullPhoto.src=photo.src;fullPhoto.alt=photo.caption || activeAlbum.name;
+  if(fullPhoto.complete)schedulePhotoFit();
+  const note=document.querySelector('#photo-caption');
+  const hasNote=Boolean(photo.note && photo.note.trim() && photo.note.trim()!=='无');
+  note.textContent=hasNote ? photo.note.trim() : '';
+  note.hidden=!hasNote;
   document.querySelector('#photo-count').textContent=`${activeIndex+1} / ${photos.length}`;
   document.querySelector('#prev-photo').disabled=activeIndex===0;
   document.querySelector('#next-photo').disabled=activeIndex===photos.length-1;
+}
+function cancelPhotoFrames() {
+ if(photoZoomFrame)cancelAnimationFrame(photoZoomFrame);
+ if(photoFitFrame)cancelAnimationFrame(photoFitFrame);
+ photoZoomFrame=undefined;
+ photoFitFrame=undefined;
+}
+function resetPhotoZoom() {
+ photoZoom=1;photoPanX=0;photoPanY=0;photoDrag=undefined;
+ cancelPhotoFrames();
+ fullPhoto.style.transform='';
+ photoStage.classList.remove('is-zoomed','is-dragging');
+}
+function schedulePhotoFit() {
+ if(photoFitFrame||signal.aborted)return;
+ photoFitFrame=requestAnimationFrame(fitPhotoToStage);
+}
+function fitPhotoToStage() {
+ photoFitFrame=undefined;
+ if(!photoViewerDialog.open||!fullPhoto.naturalWidth||!fullPhoto.naturalHeight)return;
+ const availableWidth=photoStage.clientWidth;
+ const availableHeight=photoStage.clientHeight;
+ if(!availableWidth||!availableHeight){schedulePhotoFit();return;}
+ const fitScale=Math.min(1,availableWidth/fullPhoto.naturalWidth,availableHeight/fullPhoto.naturalHeight);
+ fullPhoto.style.width=`${Math.round(fullPhoto.naturalWidth*fitScale)}px`;
+ fullPhoto.style.height=`${Math.round(fullPhoto.naturalHeight*fitScale)}px`;
+ fullPhoto.style.visibility='visible';
+ clampPhotoPan();schedulePhotoTransform();
+}
+function clampPhotoPan() {
+ const maxX=Math.max(0,(fullPhoto.offsetWidth*photoZoom-photoStage.clientWidth)/2);
+ const maxY=Math.max(0,(fullPhoto.offsetHeight*photoZoom-photoStage.clientHeight)/2);
+ photoPanX=Math.min(maxX,Math.max(-maxX,photoPanX));
+ photoPanY=Math.min(maxY,Math.max(-maxY,photoPanY));
+}
+function schedulePhotoTransform() {
+ if(photoZoomFrame||signal.aborted)return;
+ photoZoomFrame=requestAnimationFrame(()=>{
+  fullPhoto.style.transform=`translate3d(${photoPanX}px,${photoPanY}px,0) scale(${photoZoom})`;
+  photoStage.classList.toggle('is-zoomed',photoZoom>1);
+  photoZoomFrame=undefined;
+ });
 }
  // #endregion
 
@@ -293,7 +297,43 @@ document.querySelectorAll('[data-city]').forEach(pin=>{
 });
 document.querySelector('#close-album').onclick=()=>albumDialog.close();
 document.querySelector('#back-album').onclick=()=>photoViewerDialog.close();
-albumDialog.addEventListener('close',()=>document.body.classList.remove('album-open'));
+fullPhoto.addEventListener('load',schedulePhotoFit,{signal});
+photoStage.addEventListener('wheel',event=>{
+ if(!fullPhoto.complete)return;
+ event.preventDefault();
+ const oldZoom=photoZoom;
+ const nextZoom=Math.min(3,Math.max(.5,photoZoom*(event.deltaY<0?1.15:1/1.15)));
+ if(nextZoom===photoZoom)return;
+ photoZoom=nextZoom;
+ const bounds=photoStage.getBoundingClientRect();
+ const focusX=event.clientX-bounds.left-bounds.width/2;
+ const focusY=event.clientY-bounds.top-bounds.height/2;
+ photoPanX=focusX-(focusX-photoPanX)*(photoZoom/oldZoom);
+ photoPanY=focusY-(focusY-photoPanY)*(photoZoom/oldZoom);
+ clampPhotoPan();schedulePhotoTransform();
+}, {passive:false});
+photoStage.addEventListener('pointerdown',event=>{
+ if(photoZoom<=1)return;
+ event.preventDefault();
+ photoDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,panX:photoPanX,panY:photoPanY};
+ photoStage.setPointerCapture(event.pointerId);
+ photoStage.classList.add('is-dragging');
+});
+photoStage.addEventListener('pointermove',event=>{
+ if(!photoDrag||photoDrag.pointerId!==event.pointerId)return;
+ photoPanX=photoDrag.panX+event.clientX-photoDrag.startX;
+ photoPanY=photoDrag.panY+event.clientY-photoDrag.startY;
+ clampPhotoPan();schedulePhotoTransform();
+});
+const finishPhotoDrag=event=>{
+ if(!photoDrag||photoDrag.pointerId!==event.pointerId)return;
+ photoDrag=undefined;photoStage.classList.remove('is-dragging');
+ if(photoStage.hasPointerCapture(event.pointerId))photoStage.releasePointerCapture(event.pointerId);
+};
+photoStage.addEventListener('pointerup',finishPhotoDrag);
+photoStage.addEventListener('pointercancel',finishPhotoDrag);
+albumDialog.addEventListener('close',()=>document.body.classList.remove('album-open'),{signal});
+photoViewerDialog.addEventListener('close',resetPhotoZoom,{signal});
 albumDialog.addEventListener('click',event=>{
  const rect=albumDialog.getBoundingClientRect?.();
  if(rect&&event.clientX<rect.left||rect&&event.clientX>rect.right||rect&&event.clientY<rect.top||rect&&event.clientY>rect.bottom) albumDialog.close();
@@ -309,5 +349,14 @@ photoViewerDialog.addEventListener('click',event=>{
 }
 
 // #region 页面启动
-initializeTravelPage().catch(error=>console.error(error));
+(window.sitePageModules ??= {}).travel = function mountTravel(signal) {
+ const mapHost=document.querySelector('#china-map-host');
+ if(!mapHost)return;
+ initializeTravelPage(mapHost,signal).catch(error=>{
+  if(signal.aborted||!mapHost.isConnected)return;
+  console.error(error);
+  mapHost.removeAttribute('aria-busy');
+  mapHost.replaceChildren(Object.assign(document.createElement('p'),{className:'map-loading',textContent:'地图暂时无法加载，请稍后刷新页面。'}));
+ });
+};
 // #endregion

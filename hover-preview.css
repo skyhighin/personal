@@ -1,0 +1,53 @@
+.hover-preview {
+  position: fixed;
+  z-index: 69;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(14rem, calc(100% - 92px));
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px var(--dialog-shadow);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hover-preview summary {
+  padding: 8px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.hover-preview summary::marker, .hover-preview output { color: var(--link); }
+.hover-preview output { float: right; font-variant-numeric: tabular-nums; }
+
+.hover-preview-controls {
+  display: grid;
+  gap: 6px;
+  padding: 4px 12px 8px;
+}
+
+.hover-preview input {
+  width: 100%;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--link);
+}
+
+.hover-preview button {
+  justify-self: end;
+  min-height: 28px;
+  padding: 2px 8px;
+  color: var(--link);
+  background: var(--sky-light);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hover-preview :is(summary, input, button):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
