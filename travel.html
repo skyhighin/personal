@@ -4,24 +4,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>足迹 · 南风</title>
-  <link rel="stylesheet" href="style.css">
+  <script src="theme.js?v=20261112-shared-header"></script>
+  <script src="petal-motion.js?v=20260927-petal-final-4" defer></script>
+  <script src="hero-carousel.js?v=20261112-maintenance" data-page-script defer></script>
+  <script src="page-hero.js?v=20261112-maintenance" data-page-script="pageHero" defer></script>
+  <script src="interaction.js?v=20261111-navigation-1" data-page-script="interaction" defer></script>
+  <script src="photo-data.js?v=20260926-section-quotes-1" data-page-script defer></script>
+  <script src="travel.js?v=20261112-maintenance" data-page-script="travel" defer></script>
+  <script src="site-navigation.js?v=20261112-maintenance" defer></script>
+  <script src="hover-preview.js?v=20261111-1" defer></script>
+  <link rel="stylesheet" href="fonts.css?v=20260926-local-fonts-2">
+  <link rel="stylesheet" href="style.css?v=20261112-track-lines">
+  <link rel="stylesheet" href="home.css?v=20261112-maintenance">
+  <link rel="stylesheet" href="hover-preview.css?v=20261111-1">
 </head>
 <body data-page="travel">
+  <div class="site-wallpaper" aria-hidden="true"></div>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs><clipPath id="home-petal-5" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M49 10 C61 2 75 2 83 12 C94 24 96 44 88 62 C76 88 57 96 44 100 C43 89 33 84 22 70 C11 56 4 35 13 19 C21 5 38 2 49 10 Z"/></clipPath></defs></svg>
   <header class="site-header">
-    <a class="site-name" href="index.html">南风</a>
+    <a class="site-name" href="index.html"><img class="site-avatar" src="assets/profile/avatar-lobster.jpg" alt="">Nanfeng</a>
     <nav aria-label="主导航">
-      <a href="index.html">首页</a>
-      <a href="about.html">关于我</a>
-      <a href="learning.html">学习</a>
-      <a href="travel.html" aria-current="page">足迹</a>
+      <a href="index.html"><svg class="nav-icon" aria-hidden="true"><use href="assets/icons.svg#home"></use></svg>首页</a>
+      <a href="about.html"><svg class="nav-icon" aria-hidden="true"><use href="assets/icons.svg#about"></use></svg>关于我</a>
+      <a href="learning.html"><svg class="nav-icon" aria-hidden="true"><use href="assets/icons.svg#learning"></use></svg>学习</a>
+      <a href="travel.html" aria-current="page"><svg class="nav-icon" aria-hidden="true"><use href="assets/icons.svg#travel"></use></svg>足迹</a>
     </nav>
   </header>
-  <main class="about-page">
-<section class="profile-section travel-section" aria-labelledby="travel-title"><h2 id="travel-title">走过的地方</h2><p class="document-note">点一个城市，翻开那里的相册。</p><div class="map-scroll"><div id="china-map-host" aria-live="polite"></div></div><div class="city-shortcuts" aria-label="城市相册"></div><p class="map-credit">省界数据：<a href="https://datav.aliyun.com/portal/school/atlas/area_selector" target="_blank" rel="noopener">DataV 地理小工具</a></p></section>
-<dialog id="city-album" aria-labelledby="album-title"><div class="album-toolbar"><h2 id="album-title"></h2><button type="button" id="close-album" aria-label="关闭相册">关闭</button></div><div id="album-grid" class="album-grid"></div><p id="album-empty">这里还没有照片，等下一次整理时，把旅行的记忆放进来。</p></dialog>
-<dialog id="photo-viewer" aria-label="照片大图"><div class="album-toolbar"><button type="button" id="back-album">返回相册</button><span id="photo-count"></span></div><img id="full-photo" alt=""><p id="photo-caption"></p><div class="photo-controls"><button type="button" id="prev-photo">上一张</button><button type="button" id="next-photo">下一张</button></div></dialog>
+  <section class="page-hero" data-height="tall" data-page-content aria-label="足迹">
+    <div class="page-hero-media" aria-hidden="true">
+      <div class="page-hero-background"></div>
+      <div class="page-hero-background"></div>
+      <div class="page-hero-shade"></div>
+    </div>
+    <div class="hero-drift" aria-hidden="true">
+<span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span><span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span><span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span><span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span><span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span><span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span><span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span><span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span><span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span><span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span><span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span><span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span><span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span><span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span><span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span><span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span><span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span><span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span><span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span><span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span><span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span><span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span><span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span><span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span><span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span><span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span><span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span><span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span><span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span><span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span><span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span><span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span><span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span><span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span><span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span><span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+    </div>
+    <div class="hero-waves" aria-hidden="true">
+      <svg class="hero-wave hero-wave-back" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 70.0 C60.0 76.3 120.0 82.5 180.0 87.0 C240.0 91.4 300.0 94.0 360.0 94.0 C420.0 94.0 480.0 91.4 540.0 87.0 C600.0 82.5 660.0 76.3 720.0 70.0 C780.0 63.7 840.0 57.5 900.0 53.0 C960.0 48.6 1020.0 46.0 1080.0 46.0 C1140.0 46.0 1200.0 48.6 1260.0 53.0 C1320.0 57.5 1380.0 63.7 1440.0 70.0 C1500.0 76.3 1560.0 82.5 1620.0 87.0 C1680.0 91.4 1740.0 94.0 1800.0 94.0 C1860.0 94.0 1920.0 91.4 1980.0 87.0 C2040.0 82.5 2100.0 76.3 2160.0 70.0 C2220.0 63.7 2280.0 57.5 2340.0 53.0 C2400.0 48.6 2460.0 46.0 2520.0 46.0 C2580.0 46.0 2640.0 48.6 2700.0 53.0 C2760.0 57.5 2820.0 63.7 2880.0 70.0 V120 H0 Z"/></svg>
+      <svg class="hero-wave hero-wave-middle" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 74.0 C60.0 82.4 120.0 90.7 180.0 96.6 C240.0 102.6 300.0 106.0 360.0 106.0 C420.0 106.0 480.0 102.6 540.0 96.6 C600.0 90.7 660.0 82.4 720.0 74.0 C780.0 65.6 840.0 57.3 900.0 51.4 C960.0 45.4 1020.0 42.0 1080.0 42.0 C1140.0 42.0 1200.0 45.4 1260.0 51.4 C1320.0 57.3 1380.0 65.6 1440.0 74.0 C1500.0 82.4 1560.0 90.7 1620.0 96.6 C1680.0 102.6 1740.0 106.0 1800.0 106.0 C1860.0 106.0 1920.0 102.6 1980.0 96.6 C2040.0 90.7 2100.0 82.4 2160.0 74.0 C2220.0 65.6 2280.0 57.3 2340.0 51.4 C2400.0 45.4 2460.0 42.0 2520.0 42.0 C2580.0 42.0 2640.0 45.4 2700.0 51.4 C2760.0 57.3 2820.0 65.6 2880.0 74.0 V120 H0 Z"/></svg>
+      <svg class="hero-wave hero-wave-front" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 78.0 C60.0 87.9 120.0 97.8 180.0 104.9 C240.0 111.9 300.0 116.0 360.0 116.0 C420.0 116.0 480.0 111.9 540.0 104.9 C600.0 97.8 660.0 87.9 720.0 78.0 C780.0 68.1 840.0 58.2 900.0 51.1 C960.0 44.1 1020.0 40.0 1080.0 40.0 C1140.0 40.0 1200.0 44.1 1260.0 51.1 C1320.0 58.2 1380.0 68.1 1440.0 78.0 C1500.0 87.9 1560.0 97.8 1620.0 104.9 C1680.0 111.9 1740.0 116.0 1800.0 116.0 C1860.0 116.0 1920.0 111.9 1980.0 104.9 C2040.0 97.8 2100.0 87.9 2160.0 78.0 C2220.0 68.1 2280.0 58.2 2340.0 51.1 C2400.0 44.1 2460.0 40.0 2520.0 40.0 C2580.0 40.0 2640.0 44.1 2700.0 51.1 C2760.0 58.2 2820.0 68.1 2880.0 78.0 V120 H0 Z"/></svg>
+    </div>
+    <div class="page-hero-content"><h1>足迹</h1><p>去过的城市，以及留下的照片</p></div>
+  </section>
+  <main class="about-page" data-page-content>
+<section class="profile-section travel-section" aria-labelledby="travel-title"><h2 id="travel-title">走过的地方</h2><p class="document-note">点一个城市，翻开那里的相册。</p><div class="map-scroll"><div id="china-map-host" aria-live="polite" aria-busy="true"><p class="map-loading">地图加载中…</p></div></div><div class="city-shortcuts" aria-label="城市相册"></div><p class="map-credit"><a href="https://datav.aliyun.com/portal/school/atlas/area_selector" target="_blank" rel="noopener"><span class="map-credit-label">省界数据：</span><span>DataV 地理小工具</span></a></p></section>
+<dialog id="city-album" aria-labelledby="album-title"><div class="album-toolbar"><div class="album-heading"><h2 id="album-title"></h2><p id="album-quote" hidden></p></div><button type="button" id="close-album" aria-label="关闭相册">关闭</button></div><div id="album-grid" class="album-grid"></div><p id="album-empty">这里还没有照片，等下一次整理时，把旅行的记忆放进来。</p></dialog>
+<dialog id="photo-viewer" aria-label="照片大图"><div class="album-toolbar"><button type="button" id="back-album">返回相册</button><span id="photo-count"></span></div><div id="photo-stage" aria-label="照片，可使用鼠标滚轮缩放，放大后可拖拽查看"><img id="full-photo" alt="" draggable="false"></div><p id="photo-caption"></p><div class="photo-controls"><button type="button" id="prev-photo">上一张</button><button type="button" id="next-photo">下一张</button></div></dialog>
   </main>
-  <footer>南风 · <a href="index.html">返回首页</a></footer>
-<script src="travel.js?v=20260913-album-update-1"></script>
+  <footer data-page-content>南风 · <a href="index.html">返回首页</a></footer>
 </body>
 </html>
