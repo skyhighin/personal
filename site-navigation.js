@@ -11,6 +11,7 @@
     ].map(([path, page]) => [new URL(path, directory).pathname, page]));
     const routeFor = url => url.origin === directory.origin ? routes.get(url.pathname) : undefined;
     const contentOf = container => [...container.querySelectorAll(':scope > [data-page-content]')];
+    const detailsIn = nodes => nodes.flatMap(node => [...node.querySelectorAll('details')]);
     const scriptsOf = (page, url) => [...page.head.querySelectorAll('script[data-page-script][src]')]
       .map(script => ({
         url: new URL(script.getAttribute('src'), url).href,
@@ -35,7 +36,7 @@
 
     const navLinks = [...header.querySelectorAll('nav a')];
     const loadedScripts = new Map(initialScripts.map(script => [script.url, Promise.resolve()]));
-    const positions = new Map();
+    const entryStates = new Map();
     const historyKey = 'personalHomeEntry';
     const historyPrefix = Date.now().toString(36);
     let entryNumber = 0;
@@ -94,8 +95,12 @@
 
         const replacements = nextContent.map(node => document.importNode(node, true));
         for (const node of replacements) node.querySelector('.hero-drift')?.remove();
-        positions.set(currentEntry, { left: window.scrollX, top: window.scrollY });
+        entryStates.set(currentEntry, {
+          position: { left: window.scrollX, top: window.scrollY },
+          details: detailsIn(content).map(details => details.open),
+        });
         const nextEntry = entry ?? newEntry();
+        const restored = restore ? entryStates.get(nextEntry) : undefined;
         if (!restore) history.pushState({ [historyKey]: nextEntry }, '', url);
         else if (!entry) history.replaceState({ ...history.state, [historyKey]: nextEntry }, '');
         currentEntry = nextEntry;
@@ -104,6 +109,11 @@
         for (const node of content) node.remove();
         header.after(...replacements);
         content = replacements;
+        if (restored) {
+          detailsIn(content).forEach((details, index) => {
+            if (typeof restored.details[index] === 'boolean') details.open = restored.details[index];
+          });
+        }
         body.dataset.page = page;
         document.title = next.title;
         for (const link of navLinks) {
@@ -117,11 +127,13 @@
           heading.tabIndex = -1;
           heading.focus({ preventScroll: true });
         }
-        const position = restore && positions.get(nextEntry);
-        const anchor = url.hash && document.getElementById(decodeURIComponent(url.hash.slice(1)));
-        if (position) window.scrollTo({ ...position, behavior: 'instant' });
-        else if (anchor) anchor.scrollIntoView({ behavior: 'instant' });
-        else window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+        if (restored) window.scrollTo({ ...restored.position, behavior: 'instant' });
+        else {
+          const fragment = decodeURIComponent(url.hash.slice(1));
+          const anchor = fragment && document.getElementById(fragment);
+          if (anchor) anchor.scrollIntoView({ behavior: 'instant' });
+          else window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+        }
       } catch (error) {
         if (request.signal.aborted) return;
         console.error(error);

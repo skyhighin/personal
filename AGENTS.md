@@ -1,9 +1,9 @@
 # 项目说明与工作约定
 
 - 主页相关的本地资料、清单和试听文件集中归档在 `C:\Users\Nanfeng\Desktop\建立主页`。
-- 这是无需构建步骤的静态个人网站。入口为 `index.html`，其余页面为 `about.html`、`learning.html`、`travel.html`；共用样式在 `style.css`，主页专用样式和轮播逻辑在 `home.css`、`home.js`。
+- 这是无需构建步骤的静态个人网站。入口为 `index.html`，其余页面为 `about.html`、`learning.html`、`travel.html`。共用样式在 `style.css`，背景动效样式在 `home.css`，四页轮播在 `hero-carousel.js`，首页角色交互在 `home.js`。
 - `theme.js` 管理全站深浅色：首次跟随系统，手动选择仅保留在当前浏览器会话，不跨会话长期保存。
-- `music-player.js` 管理四页共用的导航栏播放器，支持播放和暂停时 300 毫秒淡入淡出、上/下首、进度条点击与拖动定位、音量调节和三种播放模式（列表循环/随机播放/单曲循环）。音频按歌曲分文件夹存放，`assets/music/<歌曲名>/` 内含 MP3 和 cover.jpg，无封面时使用音乐图标。音量和播放模式用 sessionStorage 持久化。
+- `music-player.js` 管理四页共用的导航栏播放器，支持 300 毫秒淡入淡出、上/下首、进度定位、音量和三种播放模式。曲目在 `music-playlist.js`，选曲规则在 `music-queue.js`。音频按歌曲分文件夹存放，`assets/music/<歌曲名>/` 内含 MP3 和 cover.jpg，无封面时使用音乐图标。音量和播放模式用 sessionStorage 持久化。
 - `site-navigation.js` 在 HTTP 预览和部署站点中接管四页的同标签页导航，保留导航、音频和花瓣节点，只替换带 `data-page-content` 的内容。各页用 `data-page-script` 声明页面脚本，初始化函数接收 AbortSignal，离页时清理计时器、全局监听器和异步请求。四个 HTML 仍可直接访问，测试连续播放时使用本地 HTTP 服务。
 - 足迹照片和文案维护在 `photo-data.js`，`travel.js` 负责地图、相册和大图交互。照片对象的 `note` 是照片批注；普通城市的 `quote` 是城市批注；有分区的城市在每个 `section` 中填写 `quote`。空字符串或“无”不显示。照片在数据文件中的顺序就是展示顺序，不要擅自按文件名重新排序或改编号。
 - `travel.js` 通过 `fetch` 读取 `assets/maps/china-map.svg`；检查足迹页时应使用本地 HTTP 服务，直接以 `file://` 打开可能受浏览器限制。

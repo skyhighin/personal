@@ -1,0 +1,102 @@
+/* 撕纸线稿拼贴 —— 组件样式
+ * 与 paper-sketch.js 配套。纸张与撕口都由 canvas 现算，
+ * 这里只负责版面：底板尺寸、原照铺满、canvas 叠层与投影、角落那种小字排版。
+ *
+ * 关键约定：容器保持 position:relative + overflow:hidden + aspect-ratio，
+ * canvas 的 drop-shadow 会顺着撕口投在底下那张原彩照上，从而有"纸是浮着的"厚度感。
+ */
+
+.paper-plate {
+  position: relative;
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  border-radius: 2px;
+  background: #efe7d5;
+  container-type: inline-size;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 底层的原彩照：脚本没跑起来时它就是全部内容 */
+.paper-plate > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.paper-plate__canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 7px rgb(74 52 28 / .55));
+}
+
+.paper-plate figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 纸页上的小字：衬线、全大写、大字距，两行——一句短语＋一个地点 */
+.paper-plate__label {
+  position: absolute;
+  z-index: 2;
+  top: 8.5%;
+  left: 7.5%;
+  display: flex;
+  flex-direction: column;
+  gap: .52em;
+  max-width: 54%;
+  font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
+  text-transform: uppercase;
+  line-height: 1.45;
+  color: rgb(38 52 64 / .6);
+  text-shadow: 0 1px 0 rgb(255 255 255 / .45);
+  pointer-events: none;
+}
+
+.paper-plate__label em {
+  font-style: normal;
+  font-size: clamp(8px, 3.1cqi, 15px);
+  letter-spacing: .17em;
+}
+
+.paper-plate__label small {
+  font-size: clamp(6.5px, 2.2cqi, 10.5px);
+  letter-spacing: .22em;
+  color: rgb(38 52 64 / .48);
+}
+
+.paper-plate__label[hidden] { display: none; }
+
+/* 标签躲到撕口的对面 */
+.paper-plate[data-sketch-label="tr"] .paper-plate__label { left: auto; right: 7.5%; align-items: flex-end; text-align: right; }
+.paper-plate[data-sketch-label="br"] .paper-plate__label { top: auto; bottom: 8.5%; left: auto; right: 7.5%; align-items: flex-end; text-align: right; }
+.paper-plate[data-sketch-label="bl"] .paper-plate__label { top: auto; bottom: 8.5%; }
+
+/* 高对比度 / 省电场景：不放大效果，但保证文字仍可读 */
+@media (prefers-contrast: more) {
+  .paper-plate__label { color: rgb(28 38 48 / .92); }
+  .paper-plate__label small { color: rgb(28 38 48 / .8); }
+}
+
+/* 大尺寸版本：撕口、线稿、小字一起按比例放大 */
+.paper-plate--wide { aspect-ratio: 4 / 5; }
+.paper-plate--tall { aspect-ratio: 2 / 3; }
+.paper-plate--square { aspect-ratio: 1; }
+
+/* 一排缩略图时的紧凑版：小字更收敛，避免在小尺寸下糊成一团 */
+.paper-plate--thumb .paper-plate__label { top: 7%; left: 6.5%; gap: .4em; max-width: 62%; }

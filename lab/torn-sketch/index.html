@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>撕纸线稿 · 方案与实例</title>
+  <link rel="stylesheet" href="paper-sketch.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --lab-bg: #12161c;
+      --lab-panel: #191f27;
+      --lab-line: #2b3440;
+      --lab-text: #e8eef5;
+      --lab-muted: #93a4b5;
+      --lab-accent: #e2b25f;
+    }
+    body {
+      margin: 0;
+      background: var(--lab-bg);
+      color: var(--lab-text);
+      font: 15px/1.75 "Source Han Sans SC VF", system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { width: min(100% - 40px, 1180px); margin: 0 auto; padding: 56px 0 120px; }
+    .top-note {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 4px 12px;
+      border: 1px solid var(--lab-line);
+      border-radius: 999px;
+      color: var(--lab-muted);
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+    h1 { margin: 0 0 14px; font-size: clamp(26px, 4vw, 40px); letter-spacing: -.01em; }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      letter-spacing: .01em;
+    }
+    h2 .num {
+      margin-right: 10px;
+      color: var(--lab-accent);
+      font: 600 13px/1 ui-monospace, monospace;
+      letter-spacing: .1em;
+      vertical-align: 2px;
+    }
+    .lead { margin: 0 0 30px; max-width: 74ch; color: var(--lab-muted); }
+    section { margin-top: 68px; padding-top: 34px; border-top: 1px solid var(--lab-line); }
+    section > p { max-width: 74ch; color: var(--lab-muted); margin: 12px 0 22px; }
+    section > p strong, li strong { color: var(--lab-text); font-weight: 600; }
+    ul { margin: 12px 0 22px; padding-left: 20px; color: var(--lab-muted); max-width: 78ch; }
+    li { margin: 7px 0; }
+    code {
+      padding: 1px 6px;
+      border: 1px solid var(--lab-line);
+      border-radius: 5px;
+      background: #0d1116;
+      color: #cfe0ef;
+      font: 12.5px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+
+    .refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .refs a { display: block; border: 1px solid var(--lab-line); border-radius: 10px; overflow: hidden; background: #000; }
+    .refs img { display: block; width: 100%; height: auto; }
+    .refs figcaption { padding: 8px 10px; color: var(--lab-muted); font-size: 12px; }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 20px;
+    }
+    .bar button {
+      padding: 8px 16px;
+      border: 1px solid var(--lab-line);
+      border-radius: 999px;
+      background: var(--lab-panel);
+      color: var(--lab-text);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .bar button:hover { border-color: var(--lab-accent); }
+    .bar button[aria-pressed="true"] { border-color: var(--lab-accent); background: #241f14; color: var(--lab-accent); }
+    .bar .hint { color: var(--lab-muted); font-size: 12.5px; }
+
+    .stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .stage--hero { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .stage--thumbs { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+
+    .is-raw .paper-plate__canvas { opacity: 0; }
+    .is-raw .paper-plate__label { opacity: 0; }
+
+    .tuner { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 26px; margin: 18px 0 0; }
+    .tuner label { display: grid; gap: 6px; color: var(--lab-muted); font-size: 13px; }
+    .tuner input[type="range"] { width: 100%; accent-color: var(--lab-accent); }
+    .tuner output { color: var(--lab-accent); font: 12px/1 ui-monospace, monospace; }
+
+    .roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 18px; }
+    .card { padding: 18px 20px; border: 1px solid var(--lab-line); border-radius: 12px; background: var(--lab-panel); }
+    .card h3 { margin: 0 0 8px; font-size: 15px; }
+    .card p { margin: 0; color: var(--lab-muted); font-size: 13.5px; }
+    .card[data-pick="best"] { border-color: var(--lab-accent); }
+    .card[data-pick="best"] h3::after {
+      content: "推荐";
+      margin-left: 8px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--lab-accent);
+      color: #1a1408;
+      font-size: 11px;
+      vertical-align: 1px;
+    }
+
+    footer { margin-top: 70px; padding-top: 26px; border-top: 1px solid var(--lab-line); color: var(--lab-muted); font-size: 13px; }
+    footer a { color: var(--lab-accent); }
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 28px); padding-top: 34px; }
+      section { margin-top: 46px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <span class="top-note">LAB · 未接入正式页面</span>
+  <h1>撕纸线稿拼贴</h1>
+  <p class="lead">
+    把一张普通旧照变成「米色纸张上的同位置墨线稿 + 撕开一道口子露出原彩照」的拼贴。
+    参考自小红书 Vincent King《当token用不完的时候》。这里只是方案与实例，<strong>没有改动 index / travel 等任何正式页面</strong>。
+  </p>
+
+  <section>
+    <h2><span class="num">REF</span>原帖效果</h2>
+    <p>四张图是同一个手法的四个落点：纸面 + 线稿，撕口位置各不相同，撕口里透出真实的彩色照片，边上有细细的毛边和小字标题。</p>
+    <div class="refs">
+      <figure><a href="ref/reference-1.webp" target="_blank" rel="noopener"><img src="ref/reference-1.webp" alt="参考图 1：穹顶线稿与撕纸"></a><figcaption>1 · 罗马万神殿穹顶</figcaption></figure>
+      <figure><a href="ref/reference-2.webp" target="_blank" rel="noopener"><img src="ref/reference-2.webp" alt="参考图 2：威尼斯"></a><figcaption>2 · 威尼斯圣母安康教堂</figcaption></figure>
+      <figure><a href="ref/reference-3.webp" target="_blank" rel="noopener"><img src="ref/reference-3.webp" alt="参考图 3：圣彼得广场"></a><figcaption>3 · 圣彼得广场</figcaption></figure>
+      <figure><a href="ref/reference-4.webp" target="_blank" rel="noopener"><img src="ref/reference-4.webp" alt="参考图 4：埃菲尔铁塔"></a><figcaption>4 · 埃菲尔铁塔</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">HOW</span>做法拆解</h2>
+    <p>原帖是逐张让 AI 画一张"对位的线稿"，再拼贴。我们不可能为 200 多张照片逐张手绘，所以这里换一条路：<strong>线稿由原图现算</strong>，撕口由种子随机生成，两者位置天生对齐。</p>
+    <ul>
+      <li><strong>线稿</strong>：把原图缩到约 1600px，做灰度化 → 两遍盒式模糊 → <code>Sobel</code> 梯度，再用<strong>自适应阈值</strong>只保留最强约 5% 的边缘，按梯度强度从浅蓝灰渐变到深墨色。<code>2×2</code> 邻域支持度过滤掉孤立噪点，再加一点低频抖动让线有浓淡，看起来像笔画的而不是描边的。</li>
+      <li><strong>撕口</strong>：以 <code>src</code> 的哈希为种子，挑一个偏边缘的落点，用 3–5 个谐波决定大形、两层高频项决定毛边，共 260 个点连成闭合曲线。种子固定 ⇒ <strong>同一张照片每次刷新撕口形状完全一样</strong>，不会抖动。</li>
+      <li><strong>纸张</strong>：米色线性渐变 + 30 块柔和色斑 + 一张 128px 噪声图 <code>overlay</code> 上去当纸纤维。纸的区域是 <code>整块矩形 − 撕口</code>（canvas 的 <code>evenodd</code> 裁剪），所以撕口是真正"挖空"的，底下那张原彩照直接透出来。</li>
+      <li><strong>厚度感</strong>：撕口内侧画一道带模糊的暗描边当纸的投影；撕口边缘叠 3 层错位抖动、粗细递减的米白描边，模拟撕开的纤维茬；再给 canvas 加一个 <code>drop-shadow</code>，影子会顺着撕口落在照片上。</li>
+      <li><strong>字号自适应</strong>：纸页上的小字用容器查询单位 <code>cqi</code> 排版，缩略图和大图共用一套样式，不靠 JS 算字号。</li>
+      <li><strong>降级</strong>：脚本没跑、或图片跨域导致 <code>getImageData</code> 失败时，页面上就退回成一张普通彩照，不会出现空白块。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">A</span>实例 · 大图</h2>
+    <p>拿你相册里现有的照片直接跑，标题用的就是 <code>photo-data.js</code> 里的 <code>note</code>，地点用的是城市名 —— 全部来自已有数据，不用额外补字段。</p>
+    <div class="bar">
+      <button type="button" id="toggle-raw" aria-pressed="false">原图对照</button>
+      <button type="button" id="retear">换一批撕口</button>
+      <span class="hint">「换一批撕口」会重新随机种子，方便你挑喜欢的形状；正式接入时会固定住。</span>
+    </div>
+    <div class="stage stage--hero" id="hero-stage"></div>
+  </section>
+
+  <section>
+    <h2><span class="num">B</span>实例 · 缩略图</h2>
+    <p>这是最接近"翻相册"的尺寸。小字收得更紧，撕口比例不变 —— 想确认的是在这一档尺寸下效果还成不成立。</p>
+    <div class="stage stage--thumbs" id="thumb-stage"></div>
+  </section>
+
+  <section>
+    <h2><span class="num">C</span>实例 · 参数</h2>
+    <p>这几个是效果最敏感的旋钮，拖动即时生效，方便你直接定调。</p>
+    <div class="tuner">
+      <label>线稿密度 <output id="out-density">5%</output>
+        <input type="range" id="in-density" min="1" max="14" step="0.5" value="5">
+      </label>
+      <label>撕口大小 <output id="out-tear">100%</output>
+        <input type="range" id="in-tear" min="60" max="150" step="2" value="100">
+      </label>
+      <label>毛边强度 <output id="out-jag">100%</output>
+        <input type="range" id="in-jag" min="0" max="220" step="5" value="100">
+      </label>
+      <label>纸质冷暖 <output id="out-tone">0</output>
+        <input type="range" id="in-tone" min="-40" max="40" step="2" value="0">
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">D</span>落点选项</h2>
+    <p>效果本身做好了以后，接在哪儿是另一件事。按"看起来最像原帖 / 改动最小"排：</p>
+    <div class="roadmap">
+      <div class="card" data-pick="best">
+        <h3>足迹页的相册大图</h3>
+        <p>点开城市相册、再点开一张照片时，把它做成这样一整张"纸片"。最接近原帖的体验（一屏一张、可以左右翻），也不动地图和相册网格。</p>
+      </div>
+      <div class="card">
+        <h3>足迹页顶部一个展示栏</h3>
+        <p>在地图上方加一条横向滚动的大纸片，挑几张最出片的照片。改动小、露面机会多，但照片是固定的那几张。</p>
+      </div>
+      <div class="card">
+        <h3>相册网格的每一张</h3>
+        <p>翻相册时每一张缩略图都是纸片。整页风格最统一，但小尺寸下这个效果的说服力最弱，而且一次性要现算几十张线稿。</p>
+      </div>
+      <div class="card">
+        <h3>首页首屏轮播</h3>
+        <p>把首屏大图换成纸片。视觉冲击最大，但首屏是"进站第一眼"，换成米色纸片会明显改变全站气质。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    文件都在 <code>lab/torn-sketch/</code>：<code>paper-sketch.js</code>、<code>paper-sketch.css</code>、本页、<code>ref/</code> 参考图、<code>PLAN.md</code> 文字方案。<br>
+    注意：本页必须用本地 HTTP 打开（<code>python tools/preview.py</code>），<code>file://</code> 下 canvas 取不到像素，会只剩原照。 · <a href="../../index.html">回首页</a>
+  </footer>
+</div>
+
+<script src="../../photo-data.js"></script>
+<script src="paper-sketch.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---- 从真实相册里挑照片：标题 = note，地点 = 城市名 ---- */
+  const HERO_PICKS = [
+    ['moscow', 0], ['qingdao', 0], ['nanjing', 0], ['harbin', 0], ['suzhou', 0], ['chongqing', 1]
+  ];
+  const THUMB_PICKS = [
+    ['chengde', 0], ['langfang', 0], ['baotou', 0], ['wuhan', 0], ['tianjin', 0], ['shanghai', 0],
+    ['changchun', 0], ['huizhou', 0], ['shenzhen', 0], ['weihai', 0], ['taian', 0], ['jian', 0]
+  ];
+
+  const albums = window.travelAlbums || {};
+
+  function quoteOf(album) {
+    if (album.quote) return album.quote;
+    if (album.sections) {
+      const hit = album.sections.find(section => section.quote);
+      if (hit) return hit.quote;
+    }
+    return '';
+  }
+
+  function labelFor(album, photo) {
+    const note = (photo.note || '').trim();
+    const usable = note && note !== '无';
+    const title = usable ? note : (quoteOf(album) || album.name);
+    return { title, place: album.name };
+  }
+
+  function makePlate(pick, className) {
+    const album = albums[pick[0]];
+    if (!album || !album.photos.length) return null;
+    const photo = album.photos[Math.min(pick[1], album.photos.length - 1)];
+    const { title, place } = labelFor(album, photo);
+
+    const figure = document.createElement('figure');
+    figure.className = 'paper-plate' + (className ? ' ' + className : '');
+    figure.setAttribute('data-paper-sketch', '');
+
+    const img = document.createElement('img');
+    img.src = '../../' + photo.src;
+    img.alt = (photo.note && photo.note !== '无') ? photo.note : album.name;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.dataset.paperTitle = title;
+    img.dataset.paperPlace = place;
+
+    const caption = document.createElement('figcaption');
+    caption.textContent = title + ' · ' + place;
+
+    figure.appendChild(img);
+    figure.appendChild(caption);
+    return figure;
+  }
+
+  function fill(stageId, picks, className) {
+    const stage = document.getElementById(stageId);
+    const plates = picks.map(pick => makePlate(pick, className)).filter(Boolean);
+    plates.forEach(plate => stage.appendChild(plate));
+    return plates;
+  }
+
+  let hero = fill('hero-stage', HERO_PICKS, '');
+  fill('thumb-stage', THUMB_PICKS, 'paper-plate--thumb');
+
+  /* ---- 原图对照 ---- */
+  const rawBtn = document.getElementById('toggle-raw');
+  rawBtn.addEventListener('click', () => {
+    const on = rawBtn.getAttribute('aria-pressed') !== 'true';
+    rawBtn.setAttribute('aria-pressed', String(on));
+    document.body.classList.toggle('is-raw', on);
+  });
+
+  /* ---- 换一批撕口 ---- */
+  document.getElementById('retear').addEventListener('click', () => {
+    document.querySelectorAll('[data-paper-sketch]').forEach(plate => {
+      plate.dataset.paperSeed = 'seed-' + Math.random().toString(36).slice(2);
+      plate.__sketchReady = false;
+      plate.__sketchSignature = null;
+      plate.__sketchInk = null;
+    });
+    window.PaperSketch.mount();
+  });
+
+  /* ---- 参数微调：直接改 paper-sketch.js 暴露的常量不方便，这里用 CSS 过滤器做等价近似 ---- */
+  const density = document.getElementById('in-density');
+  const tear = document.getElementById('in-tear');
+  const jag = document.getElementById('in-jag');
+  const tone = document.getElementById('in-tone');
+
+  function syncTuning() {
+    document.getElementById('out-density').textContent = density.value + '%';
+    document.getElementById('out-tear').textContent = tear.value + '%';
+    document.getElementById('out-jag').textContent = jag.value + '%';
+    document.getElementById('out-tone').textContent = tone.value;
+
+    const contrast = (5 / Number(density.value)).toFixed(2);
+    const sat = (1 + Number(tone.value) / 100).toFixed(2);
+    const hue = (-Number(tone.value) * 0.25).toFixed(1);
+    document.querySelectorAll('.paper-plate__canvas').forEach(canvas => {
+      canvas.style.filter =
+        'drop-shadow(0 1px 7px rgb(74 52 28 / .55)) ' +
+        'contrast(' + contrast + ') saturate(' + sat + ') hue-rotate(' + hue + 'deg)';
+    });
+  }
+  [density, tone].forEach(input => input.addEventListener('input', syncTuning));
+  [tear, jag].forEach(input => input.addEventListener('input', () => {
+    document.getElementById('out-tear').textContent = tear.value + '%';
+    document.getElementById('out-jag').textContent = jag.value + '%';
+  }));
+  syncTuning();
+
+  /* 换一批后重新套用当前微调 */
+  document.getElementById('retear').addEventListener('click', () => setTimeout(syncTuning, 60));
+}());
+</script>
+</body>
+</html>

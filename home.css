@@ -82,14 +82,62 @@ body[data-page="home"] { overflow-x: hidden; background: var(--surface); }
 }
 
 .hero-waves { bottom: 56px; height: clamp(112px, 14vw, 168px); color: rgb(232 246 252 / .72); }
-.hero-wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; fill: currentColor; }
-.hero-wave-back { opacity: .30; animation: hero-wave-flow 12s linear infinite; }
-.hero-wave-middle { opacity: .42; animation: hero-wave-flow 8s linear infinite; }
-.hero-wave-front { opacity: .55; animation: hero-wave-flow 5s linear infinite; }
-@keyframes hero-wave-flow {
-  0% { transform: translateX(-50%); }
-  100% { transform: translateX(0); }
+.hero-wave { position: absolute; bottom: 0; left: 0; width: 300%; height: 100%; fill: currentColor; }
+.hero-wave-back { opacity: .30; --wave-bob: 1.5%; animation: hero-wave-drift-back 34s linear infinite, hero-wave-bob 46s ease-in-out infinite; }
+.hero-wave-middle { opacity: .42; --wave-bob: 2.5%; animation: hero-wave-drift-middle 22s linear infinite, hero-wave-bob 29s ease-in-out infinite; }
+.hero-wave-front { opacity: .55; --wave-bob: 3.5%; animation: hero-wave-drift-front 15s linear infinite, hero-wave-bob 19s ease-in-out infinite; }
+
+/* 横移：非匀速但首尾速度相等 u(t)=t−c·sin(2πt)，u(0)=0、u(1)=1、u'(0)=u'(1)，
+   所以「涌一下、缓一下」却没有接缝跳变。宽度 300% × 66.667% = 平移一个周期 = 无缝。
+   三层 c 不同（back 最缓、front 起伏最大）。 */
+@keyframes hero-wave-drift-back {
+  0%   { transform: translateX(0); }
+  10%  { transform: translateX(-5.099%); }
+  20%  { transform: translateX(-10.797%); }
+  30%  { transform: translateX(-17.464%); }
+  40%  { transform: translateX(-25.099%); }
+  50%  { transform: translateX(-33.333%); }
+  60%  { transform: translateX(-41.567%); }
+  70%  { transform: translateX(-49.203%); }
+  80%  { transform: translateX(-55.869%); }
+  90%  { transform: translateX(-61.567%); }
+  100% { transform: translateX(-66.667%); }
 }
+@keyframes hero-wave-drift-middle {
+  0%   { transform: translateX(0); }
+  10%  { transform: translateX(-4.316%); }
+  20%  { transform: translateX(-9.529%); }
+  30%  { transform: translateX(-16.196%); }
+  40%  { transform: translateX(-24.316%); }
+  50%  { transform: translateX(-33.333%); }
+  60%  { transform: translateX(-42.351%); }
+  70%  { transform: translateX(-50.471%); }
+  80%  { transform: translateX(-57.138%); }
+  90%  { transform: translateX(-62.351%); }
+  100% { transform: translateX(-66.667%); }
+}
+@keyframes hero-wave-drift-front {
+  0%   { transform: translateX(0); }
+  10%  { transform: translateX(-3.532%); }
+  20%  { transform: translateX(-8.261%); }
+  30%  { transform: translateX(-14.928%); }
+  40%  { transform: translateX(-23.532%); }
+  50%  { transform: translateX(-33.333%); }
+  60%  { transform: translateX(-43.135%); }
+  70%  { transform: translateX(-51.739%); }
+  80%  { transform: translateX(-58.406%); }
+  90%  { transform: translateX(-63.135%); }
+  100% { transform: translateX(-66.667%); }
+}
+
+/* 潮汐呼吸：用独立的 translate 属性，与横移的 transform 互不覆盖、可叠加。
+   只向下摆（0→+幅度→0），底边被 .hero-waves 裁掉，永不露缝。
+   浮动周期 46/29/19s 与横移 34/22/15s 不可公度，三层永远不会重新对齐。 */
+@keyframes hero-wave-bob {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 var(--wave-bob, 2%); }
+}
+
 :root[data-theme="dark"] .hero-waves { color: rgb(16 27 36 / .9); }
 @keyframes hero-drift {
   0% { opacity: 0; transform: translate3d(0, 0, 0); }
@@ -140,10 +188,13 @@ body[data-page="home"] { overflow-x: hidden; background: var(--surface); }
   50% { translate: calc(var(--sway) / 2) 0; scale: .7 1; }
 }
 .hero-characters { position: absolute; z-index: 2; left: 50%; bottom: 72px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 12px; pointer-events: auto; }
-.hero-char { height: 72px; width: auto; cursor: grab; filter: drop-shadow(0 4px 10px rgb(0 0 0 / .35)); transition: transform .18s ease, filter .18s ease; user-select: none; -webkit-user-drag: none; position: relative; z-index: 1; }
+.hero-char { display: block; flex: none; height: 72px; width: auto; padding: 0; border: 0; background: transparent; filter: drop-shadow(0 4px 10px rgb(0 0 0 / .35)); transition: transform .18s ease, filter .18s ease; user-select: none; position: relative; z-index: 1; }
+.hero-char:not(:disabled) { cursor: grab; }
+.hero-char img { display: block; height: 100%; width: auto; pointer-events: none; }
 .hero-char:hover { transform: translateY(-6px) scale(1.08); filter: drop-shadow(0 8px 16px rgb(0 0 0 / .45)); z-index: 3; }
+.hero-char:focus-visible { outline: 2px solid white; outline-offset: 3px; border-radius: 6px; box-shadow: 0 0 0 7px rgb(0 0 0 / .55); z-index: 4; }
 .hero-char.is-detached { position: absolute; z-index: 45; margin-bottom: 0; }
-.hero-char.dragging { z-index: 100; cursor: grabbing; transition: none; transform: none; }
+.hero-char.dragging:not(:disabled) { z-index: 100; cursor: grabbing; transition: none; transform: none; }
 .hero-char { touch-action: none; }
 .hero-char-placeholder { display: block; flex: none; visibility: hidden; pointer-events: none; }
 /* 弧形排列：中间高两边低 */
@@ -238,4 +289,9 @@ body[data-page="home"] > footer { margin-top: 0; }
   .home-hero, .page-hero { --slide-duration: 250ms; }
   .home-hero-background, .page-hero-background { transform: none; }
   .home-hero-background.is-entering, .page-hero-background.is-entering { animation-name: hero-background-fade; }
+  /* 波浪沿用站内「变慢变轻、而不是硬停」的约定：保留极慢横移，关掉上下浮动。
+     想彻底静止就把这三行换成 animation: none。 */
+  .hero-wave-back { animation: hero-wave-drift-back 190s linear infinite; }
+  .hero-wave-middle { animation: hero-wave-drift-middle 150s linear infinite; }
+  .hero-wave-front { animation: hero-wave-drift-front 120s linear infinite; }
 }

@@ -5,15 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>南风 · 个人主页</title>
   <script src="theme.js?v=20261112-shared-header"></script>
-  <script src="music-player.js?v=20261112-track-lines" defer></script>
+  <script src="music-playlist.js?v=20261206-music-2" defer></script>
+  <script src="music-queue.js?v=20261206-song-links" defer></script>
+  <script src="music-player.js?v=20261206-music-3" defer></script>
   <script src="petal-motion.js?v=20260927-petal-final-4" defer></script>
-  <script src="home.js?v=20261111-navigation-1" data-page-script="home" defer></script>
+  <script src="hero-carousel.js?v=20261112-maintenance" data-page-script defer></script>
+  <script src="home.js?v=20261112-maintenance" data-page-script="home" defer></script>
   <script src="interaction.js?v=20261111-navigation-1" data-page-script="interaction" defer></script>
-  <script src="site-navigation.js?v=20261111-navigation-1" defer></script>
+  <script src="site-navigation.js?v=20261112-maintenance" defer></script>
   <script src="hover-preview.js?v=20261111-1" defer></script>
   <link rel="stylesheet" href="fonts.css?v=20260926-local-fonts-2">
-  <link rel="stylesheet" href="style.css?v=20261112-track-lines">
-  <link rel="stylesheet" href="home.css?v=20261112-shared-header">
+  <link rel="stylesheet" href="style.css?v=20261206-song-links">
+  <link rel="stylesheet" href="home.css?v=20261206-wave">
   <link rel="stylesheet" href="hover-preview.css?v=20261111-1">
 </head>
 <body data-page="home">
@@ -77,22 +80,22 @@
         <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
       </div>
       <div class="hero-waves" aria-hidden="true">
-        <svg class="hero-wave hero-wave-back" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 70.0 C60.0 76.3 120.0 82.5 180.0 87.0 C240.0 91.4 300.0 94.0 360.0 94.0 C420.0 94.0 480.0 91.4 540.0 87.0 C600.0 82.5 660.0 76.3 720.0 70.0 C780.0 63.7 840.0 57.5 900.0 53.0 C960.0 48.6 1020.0 46.0 1080.0 46.0 C1140.0 46.0 1200.0 48.6 1260.0 53.0 C1320.0 57.5 1380.0 63.7 1440.0 70.0 C1500.0 76.3 1560.0 82.5 1620.0 87.0 C1680.0 91.4 1740.0 94.0 1800.0 94.0 C1860.0 94.0 1920.0 91.4 1980.0 87.0 C2040.0 82.5 2100.0 76.3 2160.0 70.0 C2220.0 63.7 2280.0 57.5 2340.0 53.0 C2400.0 48.6 2460.0 46.0 2520.0 46.0 C2580.0 46.0 2640.0 48.6 2700.0 53.0 C2760.0 57.5 2820.0 63.7 2880.0 70.0 V120 H0 Z"/></svg>
-        <svg class="hero-wave hero-wave-middle" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 74.0 C60.0 82.4 120.0 90.7 180.0 96.6 C240.0 102.6 300.0 106.0 360.0 106.0 C420.0 106.0 480.0 102.6 540.0 96.6 C600.0 90.7 660.0 82.4 720.0 74.0 C780.0 65.6 840.0 57.3 900.0 51.4 C960.0 45.4 1020.0 42.0 1080.0 42.0 C1140.0 42.0 1200.0 45.4 1260.0 51.4 C1320.0 57.3 1380.0 65.6 1440.0 74.0 C1500.0 82.4 1560.0 90.7 1620.0 96.6 C1680.0 102.6 1740.0 106.0 1800.0 106.0 C1860.0 106.0 1920.0 102.6 1980.0 96.6 C2040.0 90.7 2100.0 82.4 2160.0 74.0 C2220.0 65.6 2280.0 57.3 2340.0 51.4 C2400.0 45.4 2460.0 42.0 2520.0 42.0 C2580.0 42.0 2640.0 45.4 2700.0 51.4 C2760.0 57.3 2820.0 65.6 2880.0 74.0 V120 H0 Z"/></svg>
-        <svg class="hero-wave hero-wave-front" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 78.0 C60.0 87.9 120.0 97.8 180.0 104.9 C240.0 111.9 300.0 116.0 360.0 116.0 C420.0 116.0 480.0 111.9 540.0 104.9 C600.0 97.8 660.0 87.9 720.0 78.0 C780.0 68.1 840.0 58.2 900.0 51.1 C960.0 44.1 1020.0 40.0 1080.0 40.0 C1140.0 40.0 1200.0 44.1 1260.0 51.1 C1320.0 58.2 1380.0 68.1 1440.0 78.0 C1500.0 87.9 1560.0 97.8 1620.0 104.9 C1680.0 111.9 1740.0 116.0 1800.0 116.0 C1860.0 116.0 1920.0 111.9 1980.0 104.9 C2040.0 97.8 2100.0 87.9 2160.0 78.0 C2220.0 68.1 2280.0 58.2 2340.0 51.1 C2400.0 44.1 2460.0 40.0 2520.0 40.0 C2580.0 40.0 2640.0 44.1 2700.0 51.1 C2760.0 58.2 2820.0 68.1 2880.0 78.0 V120 H0 Z"/></svg>
+        <svg class="hero-wave hero-wave-back" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 62.0 C93.6 62.0 166.4 88.0 260.0 88.0 C382.4 88.0 477.6 54.0 600.0 54.0 C729.6 54.0 830.4 92.0 960.0 92.0 C1068.0 92.0 1152.0 66.0 1260.0 66.0 C1360.8 66.0 1439.2 84.0 1540.0 84.0 C1676.8 84.0 1783.2 62.0 1920.0 62.0 C2013.6 62.0 2086.4 88.0 2180.0 88.0 C2302.4 88.0 2397.6 54.0 2520.0 54.0 C2649.6 54.0 2750.4 92.0 2880.0 92.0 V120 H0 Z"/></svg>
+        <svg class="hero-wave hero-wave-middle" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 56.0 C115.2 56.0 204.8 100.0 320.0 100.0 C420.8 100.0 499.2 48.0 600.0 48.0 C729.6 48.0 830.4 104.0 960.0 104.0 C1082.4 104.0 1177.6 60.0 1300.0 60.0 C1408.0 60.0 1492.0 92.0 1600.0 92.0 C1715.2 92.0 1804.8 56.0 1920.0 56.0 C2035.2 56.0 2124.8 100.0 2240.0 100.0 C2340.8 100.0 2419.2 48.0 2520.0 48.0 C2649.6 48.0 2750.4 104.0 2880.0 104.0 V120 H0 Z"/></svg>
+        <svg class="hero-wave hero-wave-front" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0.0 50.0 C100.8 50.0 179.2 110.0 280.0 110.0 C395.2 110.0 484.8 42.0 600.0 42.0 C729.6 42.0 830.4 114.0 960.0 114.0 C1068.0 114.0 1152.0 56.0 1260.0 56.0 C1382.4 56.0 1477.6 102.0 1600.0 102.0 C1715.2 102.0 1804.8 50.0 1920.0 50.0 C2020.8 50.0 2099.2 110.0 2200.0 110.0 C2315.2 110.0 2404.8 42.0 2520.0 42.0 C2649.6 42.0 2750.4 114.0 2880.0 114.0 V120 H0 Z"/></svg>
       </div>
       <div class="hero-characters" aria-label="选择背景角色">
-        <img class="hero-char" data-slide="0" src="assets/characters/role-01.png" alt="背景1" draggable="false">
-        <img class="hero-char" data-slide="1" src="assets/characters/role-02.png" alt="背景2" draggable="false">
-        <img class="hero-char" data-slide="2" src="assets/characters/role-03.png" alt="背景3" draggable="false">
-        <img class="hero-char" data-slide="3" src="assets/characters/role-04.png" alt="背景4" draggable="false">
+        <button class="hero-char" type="button" data-slide="0" aria-label="切换到背景1"><img src="assets/characters/role-01.png" alt="" draggable="false"></button>
+        <button class="hero-char" type="button" data-slide="1" aria-label="切换到背景2"><img src="assets/characters/role-02.png" alt="" draggable="false"></button>
+        <button class="hero-char" type="button" data-slide="2" aria-label="切换到背景3"><img src="assets/characters/role-03.png" alt="" draggable="false"></button>
+        <button class="hero-char" type="button" data-slide="3" aria-label="切换到背景4"><img src="assets/characters/role-04.png" alt="" draggable="false"></button>
         <button class="hero-random-btn" type="button" aria-label="随机播放背景">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
         </button>
-        <img class="hero-char" data-slide="4" src="assets/characters/role-05.png" alt="背景5" draggable="false">
-        <img class="hero-char" data-slide="5" src="assets/characters/role-06.png" alt="背景6" draggable="false">
-        <img class="hero-char" data-slide="6" src="assets/characters/role-07.png" alt="背景7" draggable="false">
-        <img class="hero-char" data-slide="7" src="assets/characters/role-08.png" alt="背景8" draggable="false">
+        <button class="hero-char" type="button" data-slide="4" aria-label="切换到背景5"><img src="assets/characters/role-05.png" alt="" draggable="false"></button>
+        <button class="hero-char" type="button" data-slide="5" aria-label="切换到背景6"><img src="assets/characters/role-06.png" alt="" draggable="false"></button>
+        <button class="hero-char" type="button" data-slide="6" aria-label="切换到背景7"><img src="assets/characters/role-07.png" alt="" draggable="false"></button>
+        <button class="hero-char" type="button" data-slide="7" aria-label="切换到背景8"><img src="assets/characters/role-08.png" alt="" draggable="false"></button>
       </div>
     </section>
     <div class="home-lower">

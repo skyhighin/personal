@@ -20,13 +20,21 @@ macOS 或 Linux 如果安装的是 `python3`，把命令开头的 `python` 换�
 | --- | --- |
 | 首页近况、入口、其他三页正文 | `index.html`、`about.html`、`learning.html`、`travel.html` |
 | 全站样式、导航和窄屏布局 | `style.css`；首页布局和共用壁纸动画还涉及 `home.css` |
-| 背景、角色、花瓣 | `assets/backgrounds/`、`assets/characters/`、`home.js`、`page-hero.js`、`petal-motion.js` |
-| 音乐播放列表 | `music-player.js` 顶部的 `playlist`；每首歌的 MP3 和可选的 `cover.jpg` 放在 `assets/music/<歌曲名>/` |
+| 背景、角色、花瓣 | `hero-carousel.js` 管理四页共用的轮播，`home.js` 管理首页角色，`petal-motion.js` 管理花瓣。图片在 `assets/backgrounds/` 和 `assets/characters/` |
+| 音乐播放器 | `music-playlist.js` 维护曲目，`music-queue.js` 负责切歌、随机历史和循环，`music-player.js` 负责界面和音频。每首歌的 MP3 和可选的 `cover.jpg` 放在 `assets/music/<歌曲名>/` |
 | 足迹地图、相册、批注 | `travel.js`、`photo-data.js`、`assets/maps/`、`assets/photos/`；照片按数据文件中的顺序展示 |
 | 学习页图表和阅读进度 | `learning.html`、`learning-chart.js`、`reading-progress.js` |
 | 本地字体 | `fonts.css`、`assets/fonts/`；新增字形需要更新分片时使用 `tools/update-fonts.py` |
 
 `site-navigation.js` 负责同一个标签页中的站内导航。它保留播放器、导航和花瓣节点，只替换页面的 `data-page-content` 区块。页面脚本通过 `data-page-script` 声明，离页时用 AbortSignal 清理对应监听和任务。修改涉及全站的脚本或样式后，四页的引用版本需保持一致。
+
+## 本地回归检查
+
+安装 Node.js 20 或更新版本后，在网站目录运行下面这条命令。检查覆盖随机首曲、切歌和循环、进度条定位，以及音乐和相册的资源路径。
+
+```powershell
+node --test tools/check-site.cjs
+```
 
 ## 换目录或电脑继续做
 

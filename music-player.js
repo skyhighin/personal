@@ -1,150 +1,5 @@
 (() => {
-  const playlist = [
-    {
-      title: 'hotline bling',
-      artist: 'Billie Eilish',
-      src: 'assets/music/hotline%20bling/hotline%20bling%20-%20Billie%20Eilish.mp3',
-      cover: 'assets/music/hotline%20bling/cover.jpg'
-    },
-    {
-      title: '春雨里洗过的太阳',
-      artist: '王力宏',
-      src: encodeURI('assets/music/春雨里洗过的太阳/春雨里洗过的太阳 - 王力宏.mp3'),
-      cover: encodeURI('assets/music/春雨里洗过的太阳/cover.jpg')
-    },
-    {
-      title: 'Holy',
-      artist: 'Justin Bieber, Chance the Rapper',
-      src: encodeURI('assets/music/Holy/Holy - Justin Bieber,Chance the Rapper.mp3'),
-      cover: 'assets/music/Holy/cover.jpg'
-    },
-    {
-      title: 'SPEED DEMON',
-      artist: 'Justin Bieber',
-      src: encodeURI('assets/music/SPEED DEMON/SPEED DEMON - Justin Bieber.mp3'),
-      cover: encodeURI('assets/music/SPEED DEMON/cover.jpg')
-    },
-    {
-      title: 'STAY',
-      artist: 'The Kid LAROI, Justin Bieber',
-      src: encodeURI('assets/music/STAY/STAY - The Kid LAROI,Justin Bieber.mp3'),
-      cover: 'assets/music/STAY/cover.jpg'
-    },
-    {
-      title: 'Peaches',
-      artist: 'Justin Bieber, Daniel Caesar, GIVĒON',
-      src: encodeURI('assets/music/Peaches/Peaches - Justin Bieber,Daniel Caesar,GIVĒON.mp3'),
-      cover: encodeURI('assets/music/Peaches/cover.jpg')
-    },
-    {
-      title: '那沙漠里的水',
-      artist: '方大同',
-      src: encodeURI('assets/music/那沙漠里的水/那沙漠里的水 - 方大同.mp3'),
-      cover: encodeURI('assets/music/那沙漠里的水/cover.jpg')
-    },
-    {
-      title: 'Love Song',
-      artist: '方大同',
-      src: encodeURI('assets/music/Love Song/Love Song - 方大同.mp3'),
-      cover: encodeURI('assets/music/Love Song/cover.jpg')
-    },
-    {
-      title: '小小虫',
-      artist: '方大同',
-      src: encodeURI('assets/music/小小虫/小小虫 - 方大同.mp3'),
-      cover: encodeURI('assets/music/小小虫/cover.jpg')
-    },
-    {
-      title: 'Melody',
-      artist: '陶喆',
-      src: encodeURI('assets/music/Melody/Melody - 陶喆.mp3'),
-      cover: encodeURI('assets/music/Melody/cover.jpg')
-    },
-    {
-      title: '爱爱爱',
-      artist: '方大同',
-      src: encodeURI('assets/music/爱爱爱/爱爱爱 - 方大同.mp3'),
-      cover: encodeURI('assets/music/爱爱爱/cover.jpg')
-    },
-    {
-      title: '三人游',
-      artist: '方大同',
-      src: encodeURI('assets/music/三人游/三人游 - 方大同.mp3'),
-      cover: encodeURI('assets/music/三人游/cover.jpg')
-    },
-    {
-      title: '唯一',
-      artist: '王力宏',
-      src: encodeURI('assets/music/唯一/唯一 - 王力宏.mp3'),
-      cover: encodeURI('assets/music/唯一/cover.jpg')
-    },
-    {
-      title: '飞机场的1030',
-      artist: '陶喆',
-      src: encodeURI('assets/music/飞机场的1030/飞机场的1030 - 陶喆.mp3'),
-      cover: encodeURI('assets/music/飞机场的1030/cover.jpg')
-    },
-    {
-      title: '特别的人',
-      artist: '方大同',
-      src: encodeURI('assets/music/特别的人/特别的人 - 方大同.mp3'),
-      cover: encodeURI('assets/music/特别的人/cover.jpg')
-    },
-    {
-      title: 'Ghost',
-      artist: 'Justin Bieber',
-      src: encodeURI('assets/music/Ghost/Ghost - Justin Bieber.mp3'),
-      cover: encodeURI('assets/music/Ghost/cover.jpg')
-    },
-    {
-      title: '流沙',
-      artist: '陶喆',
-      src: encodeURI('assets/music/流沙/流沙 - 陶喆.mp3'),
-      cover: encodeURI('assets/music/流沙/cover.jpg')
-    },
-    {
-      title: '普通朋友',
-      artist: '陶喆',
-      src: encodeURI('assets/music/普通朋友/普通朋友 - 陶喆.mp3'),
-      cover: encodeURI('assets/music/普通朋友/cover.jpg')
-    },
-    {
-      title: '梅雨季',
-      artist: '张震岳',
-      src: encodeURI('assets/music/梅雨季/梅雨季 - 张震岳.mp3'),
-      cover: encodeURI('assets/music/梅雨季/cover.jpg')
-    },
-    {
-      title: 'So Sick',
-      artist: 'Ne-Yo',
-      src: encodeURI('assets/music/So Sick/So Sick - Ne-Yo.mp3'),
-      cover: encodeURI('assets/music/So Sick/cover.jpg')
-    },
-    {
-      title: '蘇州河 (慕容雪 - Mandarin Version)',
-      artist: '薛凯琪',
-      src: encodeURI('assets/music/蘇州河 (慕容雪 - Mandarin Version)/蘇州河 (慕容雪 - Mandarin Version) - 薛凯琪.mp3'),
-      cover: encodeURI('assets/music/蘇州河 (慕容雪 - Mandarin Version)/cover.jpg')
-    },
-    {
-      title: '小宇',
-      artist: '张震岳',
-      src: encodeURI('assets/music/小宇/小宇 - 张震岳.mp3'),
-      cover: encodeURI('assets/music/小宇/cover.jpg')
-    },
-    {
-      title: '九月底',
-      artist: '余佳运',
-      src: encodeURI('assets/music/九月底/九月底 - 余佳运.mp3'),
-      cover: encodeURI('assets/music/九月底/cover.jpg')
-    },
-    {
-      title: 'Lonely',
-      artist: 'Justin Bieber, Benny Blanco',
-      src: encodeURI('assets/music/Lonely/Lonely - Justin Bieber,Benny Blanco.mp3'),
-      cover: encodeURI('assets/music/Lonely/cover.jpg')
-    }
-  ];
+  const playlist = window.musicPlaylist;
 
   const defaultVolume = 30;
   const volumeKey = 'personal-home-music-volume-percent';
@@ -167,22 +22,19 @@
     const actions = document.querySelector('.site-header .header-actions');
     if (!actions) return;
 
-    let currentIndex = null;
-    let playMode = 'shuffle';
-    let shuffleHistory = [];
-    let shufflePosition = -1;
-    let shuffleRemaining = [];
+    let initialMode = 'shuffle';
     let isScrubbing = false;
 
     try {
       const savedMode = sessionStorage.getItem(modeKey);
-      if (savedMode && MODES.includes(savedMode)) playMode = savedMode;
+      if (savedMode && MODES.includes(savedMode)) initialMode = savedMode;
     } catch { /* Storage may be unavailable. */ }
 
+    const queue = window.createMusicQueue(playlist.length, initialMode);
     const player = document.createElement('div');
     player.className = 'music-player';
     player.dataset.state = 'paused';
-    player.dataset.mode = playMode;
+    player.dataset.mode = queue.mode;
     player.innerHTML = `
       <button class="music-toggle" type="button" aria-label="播放音乐" aria-pressed="false" title="播放音乐">
         <img class="music-cover" alt="" hidden>
@@ -204,7 +56,7 @@
               <button class="music-play" type="button" aria-label="播放音乐" title="播放音乐"><svg class="music-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg><svg class="music-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>
               <button class="music-skip" type="button" data-music-action="next" aria-label="下一首" title="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7V5Z"/></svg></button>
             </div>
-            <button class="music-mode" type="button" aria-label="播放模式：${MODE_LABELS[playMode]}" title="${MODE_LABELS[playMode]}">
+            <button class="music-mode" type="button" aria-label="播放模式：${MODE_LABELS[queue.mode]}" title="${MODE_LABELS[queue.mode]}">
               <svg class="mode-svg mode-svg-repeat-all" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
               <svg class="mode-svg mode-svg-shuffle" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
               <svg class="mode-svg mode-svg-repeat-one" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><text x="12" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">1</text></svg>
@@ -308,10 +160,10 @@
 
     const updateModeIcon = () => {
       player.querySelectorAll('.mode-svg').forEach(svg => {
-        svg.classList.toggle('is-active', svg.classList.contains('mode-svg-' + playMode));
+        svg.classList.toggle('is-active', svg.classList.contains('mode-svg-' + queue.mode));
       });
-      modeButton.title = MODE_LABELS[playMode];
-      modeButton.setAttribute('aria-label', '播放模式：' + MODE_LABELS[playMode]);
+      modeButton.title = MODE_LABELS[queue.mode];
+      modeButton.setAttribute('aria-label', '播放模式：' + MODE_LABELS[queue.mode]);
     };
     updateModeIcon();
 
@@ -358,39 +210,6 @@
         coverImg.hidden = true;
         player.dataset.hasCover = 'false';
       }
-    };
-
-    const randomIndex = length => Math.floor(Math.random() * length);
-    const firstIndex = () => playMode === 'shuffle' ? randomIndex(playlist.length) : 0;
-    const otherIndices = () => playlist.map((_, index) => index).filter(index => index !== currentIndex);
-
-    const resetShuffle = () => {
-      shuffleHistory = currentIndex === null ? [] : [currentIndex];
-      shufflePosition = shuffleHistory.length - 1;
-      shuffleRemaining = otherIndices();
-    };
-
-    const getTrackIndex = step => {
-      if (currentIndex === null) return firstIndex();
-      if (playMode !== 'shuffle') return (currentIndex + step + playlist.length) % playlist.length;
-      if (playlist.length === 1) return currentIndex;
-
-      const position = shufflePosition + step;
-      if (position >= 0 && position < shuffleHistory.length) {
-        shufflePosition = position;
-        return shuffleHistory[shufflePosition];
-      }
-
-      shuffleRemaining = shuffleRemaining.filter(index => index !== currentIndex);
-      if (!shuffleRemaining.length) shuffleRemaining = otherIndices();
-      const [index] = shuffleRemaining.splice(randomIndex(shuffleRemaining.length), 1);
-      if (step < 0) {
-        shuffleHistory.unshift(index);
-      } else {
-        shuffleHistory.push(index);
-        shufflePosition += 1;
-      }
-      return index;
     };
 
     const resetPlayback = () => {
@@ -446,8 +265,6 @@
     };
 
     const playTrack = (index, fadeIn = false) => {
-      currentIndex = index;
-      if (playMode === 'shuffle' && shufflePosition < 0) resetShuffle();
       loadTrack(index);
       startPlayback(fadeIn);
     };
@@ -458,7 +275,7 @@
       } else if (audio.getAttribute('src') && !audio.error) {
         startPlayback(true);
       } else {
-        playTrack(currentIndex ?? firstIndex(), true);
+        playTrack(queue.start(), true);
       }
     };
 
@@ -468,17 +285,16 @@
     player.querySelectorAll('.music-skip').forEach(button => {
       button.addEventListener('click', () => {
         const step = button.dataset.musicAction === 'next' ? 1 : -1;
-        playTrack(getTrackIndex(step));
+        playTrack(queue.step(step));
       });
     });
 
     modeButton.addEventListener('click', () => {
-      const currentIdx = MODES.indexOf(playMode);
-      playMode = MODES[(currentIdx + 1) % MODES.length];
-      if (playMode === 'shuffle') resetShuffle();
-      player.dataset.mode = playMode;
+      const currentIdx = MODES.indexOf(queue.mode);
+      queue.setMode(MODES[(currentIdx + 1) % MODES.length]);
+      player.dataset.mode = queue.mode;
       updateModeIcon();
-      try { sessionStorage.setItem(modeKey, playMode); } catch { /* Storage may be unavailable. */ }
+      try { sessionStorage.setItem(modeKey, queue.mode); } catch { /* Storage may be unavailable. */ }
     });
 
     const previewTime = () => Number(progress.value) / Number(progress.max) * audio.duration;
@@ -538,7 +354,7 @@
     audio.addEventListener('ended', () => {
       if (!audio.ended) return;
       if (wantsPlayback) {
-        playTrack(playMode === 'repeat-one' ? currentIndex : getTrackIndex(1));
+        playTrack(queue.afterEnd());
       } else {
         resetPlayback();
         setState('paused', '已暂停');
@@ -565,5 +381,61 @@
       player.classList.remove('is-open');
       actions.querySelector('.theme-toggle')?.focus();
     });
+
+    // ------------------------------------------------------------------
+    // 给页面上的歌名/歌手点击用的小接口。
+    // 「关于我」页面的歌单里有歌名，也有只写了歌手或风格的条目；后者点击时
+    // 从曲库里该歌手的歌中随机抽一首。匹配一律忽略大小写与首尾空格。
+    // ------------------------------------------------------------------
+    const normalise = value => String(value ?? '').trim().toLowerCase();
+
+    // 一个条目可以写多个名字（顿号、逗号、斜杠分隔），用来表达「曲风」这种
+    // 跨歌手的分组，例如 R&B → 陶喆、方大同、王力宏……
+    const splitNames = value => String(value ?? '')
+      .split(/[、,，/]/)
+      .map(normalise)
+      .filter(Boolean);
+
+    const indexOfTitle = title => {
+      const want = normalise(title);
+      if (!want) return -1;
+      return playlist.findIndex(track => normalise(track.title) === want);
+    };
+
+    const indicesOfArtist = name => {
+      const wants = splitNames(name);
+      if (!wants.length) return [];
+      return playlist.reduce((found, track, index) => {
+        const artists = splitNames(track.artist);
+        const credited = normalise(track.artist);
+        if (wants.some(want => artists.includes(want) || credited.includes(want))) found.push(index);
+        return found;
+      }, []);
+    };
+
+    const randomIndexOfArtist = name => {
+      const pool = indicesOfArtist(name);
+      if (!pool.length) return -1;
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    const play = index => {
+      if (!Number.isInteger(index) || index < 0 || index >= playlist.length) return false;
+      queue.select(index);
+      playTrack(index);
+      player.classList.add('is-open');
+      return true;
+    };
+
+    window.personalHomeMusic = {
+      playlist,
+      indexOfTitle,
+      indicesOfArtist,
+      randomIndexOfArtist,
+      play,
+      playTitle: title => play(indexOfTitle(title)),
+      playArtist: name => play(randomIndexOfArtist(name)),
+    };
+    window.dispatchEvent(new CustomEvent('personal-home-music-ready'));
   });
 })();

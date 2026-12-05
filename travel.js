@@ -39,9 +39,7 @@ const LABEL_LAYOUT = {
 const SHORTCUT_CONFIG = {priorities: {beijing: 2, ganzhou: 1}};
 // #endregion
 
-// 页面初始化：地图插入完成后，依次建立地图和相册交互。
-
-async function initializeTravelPage(mapHost, signal) {
+async function mountTravelMap(mapHost, openCityAlbum, signal) {
 
  // #region 页面初始化与地图加载
  // 地图加载：外部 SVG 仍作为真正的内联 SVG 插入页面。
@@ -55,7 +53,6 @@ async function initializeTravelPage(mapHost, signal) {
  if(map.nodeName.toLowerCase()!=='svg'||map.namespaceURI!==MAP_CONFIG.svgNamespace||!map.classList.contains('china-map'))throw new Error('地图文件格式无效。');
  mapHost.replaceChildren(map);
  mapHost.removeAttribute('aria-busy');
- const shortcuts=document.querySelector('.city-shortcuts');
  // #endregion
 
  // #region 地图缩放
@@ -156,24 +153,38 @@ for(const entry of cityEntries) {
   } else pin.append(createSvgElement('circle',{cx:x,cy:y,r:MAP_CONFIG.marker.dotRadius,class:'pin-dot'}));
  }
  const label=createSvgElement('text',{x:x+dx,y:y+dy,'text-anchor':anchor});label.textContent=name;pin.append(label);map.append(pin);
+ pin.addEventListener('click', () => openCityAlbum(key), { signal });
+ pin.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  openCityAlbum(key);
+ }, { signal });
 }
  // #endregion
-
- // #region 快捷入口
-// 快捷按钮：按城市优先级、照片数量和名称生成。
-
-const getAlbumPhotoCount=key=>albums[key].photos.length+(albums[key].sections||[]).reduce((count,section)=>count+section.photos.length,0);
-const shortcutEntries=[...cityEntries].sort((a,b)=>{
- return (SHORTCUT_CONFIG.priorities[b.key]||0)-(SHORTCUT_CONFIG.priorities[a.key]||0)||getAlbumPhotoCount(b.key)-getAlbumPhotoCount(a.key)||albums[a.key].name.localeCompare(albums[b.key].name,'zh-CN');
-});
-for(const {key} of shortcutEntries) {
- const button=document.createElement('button');button.type='button';button.dataset.city=key;button.textContent=albums[key].name;shortcuts.append(button);
 }
- // #endregion
+
+function mountCityShortcuts(openCityAlbum, signal) {
+  const shortcuts = document.querySelector('.city-shortcuts');
+  const photoCount = key => albums[key].photos.length + (albums[key].sections || [])
+    .reduce((count, section) => count + section.photos.length, 0);
+  const priority = key => SHORTCUT_CONFIG.priorities[key] || 0;
+  const keys = Object.keys(albums).sort((a, b) =>
+    priority(b) - priority(a) || photoCount(b) - photoCount(a) ||
+    albums[a].name.localeCompare(albums[b].name, 'zh-CN'));
+  for (const key of keys) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.city = key;
+    button.textContent = albums[key].name;
+    button.addEventListener('click', () => openCityAlbum(key), { signal });
+    shortcuts.append(button);
+  }
+}
 
  // #region 相册交互
 // 相册交互：城市相册、分区、缩略图和大图浏览共用同一组状态。
 
+function mountTravelAlbums(signal) {
 const albumDialog = document.querySelector('#city-album');
 const photoViewerDialog = document.querySelector('#photo-viewer');
 const photoStage = document.querySelector('#photo-stage');
@@ -291,10 +302,6 @@ function schedulePhotoTransform() {
  // #endregion
 
  // #region 页面事件
-document.querySelectorAll('[data-city]').forEach(pin=>{
- pin.addEventListener('click',()=>openCityAlbum(pin.dataset.city));
- if(pin.tagName.toLowerCase()==='g')pin.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCityAlbum(pin.dataset.city);}});
-});
 document.querySelector('#close-album').onclick=()=>albumDialog.close();
 document.querySelector('#back-album').onclick=()=>photoViewerDialog.close();
 fullPhoto.addEventListener('load',schedulePhotoFit,{signal});
@@ -346,13 +353,16 @@ photoViewerDialog.addEventListener('click',event=>{
  document.querySelector('#next-photo').onclick=()=>{if(activeIndex<activePhotos.length-1){activeIndex++;renderPhotoViewer();}};
  photoViewerDialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')document.querySelector('#prev-photo').click();if(e.key==='ArrowRight')document.querySelector('#next-photo').click();});
  // #endregion
+ return openCityAlbum;
 }
 
 // #region 页面启动
 (window.sitePageModules ??= {}).travel = function mountTravel(signal) {
  const mapHost=document.querySelector('#china-map-host');
  if(!mapHost)return;
- initializeTravelPage(mapHost,signal).catch(error=>{
+ const openCityAlbum = mountTravelAlbums(signal);
+ mountCityShortcuts(openCityAlbum, signal);
+ mountTravelMap(mapHost, openCityAlbum, signal).catch(error=>{
   if(signal.aborted||!mapHost.isConnected)return;
   console.error(error);
   mapHost.removeAttribute('aria-busy');
