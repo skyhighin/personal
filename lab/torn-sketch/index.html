@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>撕纸线稿 · 方案与实例</title>
-  <link rel="stylesheet" href="paper-sketch.css">
+  <link rel="stylesheet" href="../../paper-sketch.css">
   <style>
     * { box-sizing: border-box; }
     :root {
@@ -180,16 +180,16 @@
     <p>这几个是效果最敏感的旋钮，拖动即时生效（松手约 0.2 秒后重算）。调到你觉得舒服为止，再点「复制当前参数」把数值发我，我把它们定成默认值。</p>
     <div class="tuner">
       <label>线稿密度 <output id="out-density"></output>
-        <input type="range" id="in-density" min="1" max="10" step="0.2" value="2.8">
+        <input type="range" id="in-density" min="1" max="10" step="0.2" value="4">
       </label>
       <label>墨色深浅 <output id="out-ink"></output>
-        <input type="range" id="in-ink" min="40" max="110" step="2" value="82">
+        <input type="range" id="in-ink" min="40" max="110" step="2" value="66">
       </label>
       <label>撕口大小 <output id="out-tear"></output>
-        <input type="range" id="in-tear" min="60" max="140" step="2" value="100">
+        <input type="range" id="in-tear" min="60" max="200" step="2" value="140">
       </label>
       <label>毛边强度 <output id="out-jag"></output>
-        <input type="range" id="in-jag" min="0" max="200" step="5" value="100">
+        <input type="range" id="in-jag" min="0" max="200" step="5" value="200">
       </label>
       <label>纸质冷暖 <output id="out-tone"></output>
         <input type="range" id="in-tone" min="-40" max="40" step="2" value="0">
@@ -232,7 +232,7 @@
 </div>
 
 <script src="../../photo-data.js"></script>
-<script src="paper-sketch.js"></script>
+<script src="../../paper-sketch.js"></script>
 <script>
 (function () {
   'use strict';
@@ -321,7 +321,7 @@
   });
 
   /* ---- 参数微调：改的是模块里的真实参数，不是 CSS 滤镜近似 ---- */
-  const DEFAULTS = { density: 2.8, ink: 82, tear: 100, jag: 100, tone: 0 };
+  const DEFAULTS = { density: 4, ink: 66, tear: 140, jag: 200, tone: 0 };
   const inputs = {
     density: document.getElementById('in-density'),
     ink: document.getElementById('in-ink'),

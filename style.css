@@ -22,6 +22,18 @@
   --star-hover: #a72522;
   --dialog-surface: #ffffff;
   --dialog-shadow: #18384c40;
+  /* 内容列的宽度。正文面板和页首标题共用同一组取值，两者的左边缘才会对齐。 */
+  --content-max: 1000px;
+  --content-gutter: 64px;
+  /* 「标签 + 内容」两列列表的列宽与间距。记录类和论文详情各用一档，
+     但都从这里取，避免以后再散出第四种写法。 */
+  --label-col: 180px;
+  --label-col-narrow: 110px;
+  --label-gap: 24px;
+  --label-gap-narrow: 16px;
+  /* 小标题字重。18px 一档用 700，22px 以上笔画本来就粗，用 600。 */
+  --heading-weight: 700;
+  --heading-weight-lg: 600;
   /* 液态玻璃面板用到的三层取值。玻璃感来自斜向高光、内描边和投影，
      不用 backdrop-filter —— 滚动内容上的模糊会让固定顶栏每帧重采样，滚动时顶部会闪。 */
   --glass-sheen: rgb(255 255 255 / .22);
@@ -73,7 +85,7 @@ body { min-height: 100vh; margin: 0; color: var(--text); background: var(--surfa
 .site-wallpaper { position: fixed; z-index: 0; inset: 0; background: url("assets/backgrounds/home-lower-light.webp") center / cover no-repeat; pointer-events: none; }
 :root[data-theme="dark"] .site-wallpaper { background-image: url("assets/backgrounds/home-lower-dark.webp"); }
 body > main, body > .page-hero, body > footer { position: relative; z-index: 1; }
-main:not(.home-main), footer { width: min(100% - 64px, 1000px); margin-inline: auto; }
+main:not(.home-main), footer { width: min(100% - var(--content-gutter), var(--content-max)); margin-inline: auto; }
 .site-header {
   --header-gutter: clamp(12px, calc(5vw - 16px), 24px);
   --header-top: clamp(10px, calc(2.8vw - 6px), 18px);
@@ -302,7 +314,7 @@ body:not([data-page="home"]) .about-page {
 .bio { color: var(--muted); margin-top: 20px; }
 .profile-section { border-top: 1px solid var(--border); padding-block: 28px; }
 .profile-section h2 { margin-bottom: 24px; }
-.record { display: grid; grid-template-columns: 180px 1fr; gap: 24px; margin-block: 22px; }
+.record { display: grid; grid-template-columns: var(--label-col) 1fr; gap: var(--label-gap); margin-block: 22px; }
 .record p { margin: 0; }
 .record p.school-scores { padding-inline-start: 0; margin-block: 10px; }
 .record p.school-stage { margin-bottom: 10px; }
@@ -371,7 +383,7 @@ dialog button:disabled { opacity: .4; cursor: default; }
 .record-date, .honor-date { color: var(--muted); font-size: 14px; }
 h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
 .honors { list-style: none; margin: 0; padding: 0; }
-.honors li { display: grid; grid-template-columns: 180px 1fr; gap: 24px; padding-block: 10px; }
+.honors li { display: grid; grid-template-columns: var(--label-col) 1fr; gap: var(--label-gap); padding-block: 10px; }
 .document-note { color: var(--muted); font-size: 14px; }
 /* 音乐内容 */
 .music-list { margin-top: 18px; border-top: 1px solid var(--border); }
@@ -464,14 +476,14 @@ h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
 .gpa-chart svg .gpa-point:is(:hover, :focus-visible) .gpa-value { font-size: calc(16px * var(--text-hover-scale)); }
 .gpa-chart svg .gpa-point:is(:hover, :focus-visible) .gpa-term { font-size: calc(15px * var(--text-hover-scale)); }
 .thesis-details { margin-top: 24px; }
-.thesis-details div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding-block: 8px; }
+.thesis-details div { display: grid; grid-template-columns: var(--label-col-narrow) 1fr; gap: var(--label-gap-narrow); padding-block: 8px; }
 .thesis-details dt { color: var(--muted); }
 .thesis-details dd { margin: 0; }
 #about-title, #music-title, #education-title, #honors-title,
 #grades-title, .course-overview > summary h3, #gpa-title, .exam-heading,
 #thesis-title, #practice-title, #travel-title { color: var(--link); }
 #about-title, #music-title, #education-title, #honors-title,
-#grades-title, #gpa-title, #thesis-title, #practice-title, #travel-title { font-weight: 700; }
+#grades-title, #gpa-title, #thesis-title, #practice-title, #travel-title { font-weight: var(--heading-weight); }
 #about-title, #music-title, #education-title, #honors-title { font-family: "LXGW WenKai", "Source Han Sans SC VF", "Microsoft YaHei", sans-serif; }
 .grade-table, .gpa-summary, .gpa-chart, .thesis-details { font-family: "IBM Plex Sans SC", "Source Han Sans SC VF", "Microsoft YaHei", sans-serif; }
 /* 小屏幕适配 */
@@ -538,7 +550,7 @@ h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
   flex-direction: column;
   justify-content: center;
   height: 100%;
-  width: min(calc(100% - 48px), 1080px);
+  width: min(100% - var(--content-gutter), var(--content-max));
   margin: 0 auto;
   color: #fff;
   padding-top: clamp(90px, 10vw, 120px);

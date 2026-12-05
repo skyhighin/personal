@@ -5,7 +5,7 @@
  *
  * 技术上全部在 canvas 里现算，不依赖任何预先生成的素材：
  *   1. 用 Sobel 边缘检测把原图变成"线稿"（自适应阈值 + 墨色渐变，按图源与尺寸分档缓存）。
- *   2. 用固定种子生成一条撕口轮廓（多谐波 + 高频毛边），同一张照片每次刷新形状一致。
+ *   2. 用固定种子生成一条撕口轮廓（多谐波 + 多层高频毛边），同一张照片每次刷新形状一致。
  *   3. 纸张区域 = 整块矩形减去撕口（evenodd 裁剪），所以撕口里透出的是底下那张原彩照。
  *
  * 用法（标记驱动）：
@@ -15,6 +15,9 @@
  *   <script src="paper-sketch.js" defer></script>
  * 不写 data-paper-title / data-paper-place 时，模块会退而用 figcaption 的文字当标题，再没有就留空。
  *
+ * 大列表（相册一屏几十张）由三层防护兜住：IntersectionObserver 懒渲染、线稿分辨率按元素
+ * 实际像素自适应、以及一帧只占 FRAME_BUDGET 毫秒的错峰队列。
+ *
  * 脚本没跑起来、或者图片跨域导致 getImageData 失败时，页面上就是一张普通彩照，不会出现空白块。
  */
 (function () {
@@ -22,13 +25,14 @@
 
   const canUseCanvas = typeof HTMLCanvasElement !== 'undefined' && typeof document !== 'undefined';
 
-  /* 可调参数：setOptions() 改这些；改 keepRatio 会清掉线稿缓存重新算 */
+  /* 可调参数：setOptions() 改这些；改 keepRatio 会清掉线稿缓存重新算。
+     这组默认值是用户 2026-12-06 在实例页上自己拖出来的。 */
   const options = {
-    keepRatio: 0.028,  // 线稿密度：只保留梯度最强的这一比例，越小线越少
-    tearScale: 1,      // 撕口大小倍率
-    jagScale: 1,       // 毛边强度倍率
+    keepRatio: 0.04,   // 线稿密度：只保留梯度最强的这一比例，越小线越少
+    tearScale: 1.4,    // 撕口大小倍率
+    jagScale: 2,       // 毛边强度倍率
     warmth: 0,         // 纸质冷暖：-1 偏冷灰，+1 偏琥珀
-    inkDensity: 0.82   // 墨线压印强度
+    inkDensity: 0.66   // 墨线压印强度
   };
 
   const INK_DARK = [33, 50, 63];
@@ -49,9 +53,14 @@
   ];
 
   const NOISE_TILE = 128;
-  const SKETCH_BUCKET = 400;   // 线稿按 400px 分档缓存，避免同一张图重复算
-  const SKETCH_MAX = 1600;
+  /* 线稿按档缓存。档位跟着元素实际像素尺寸走 —— 150px 的缩略图没必要算 400px 的线稿，
+     实测差 2~3 倍。240px 一档，最大 1200px。 */
+  const SKETCH_STEP = 240;
+  const SKETCH_MIN = 240;
+  const SKETCH_MAX = 1200;
   const MAX_HOLE_SHARE = 0.42; // 撕口面积占整张纸的上限
+  const LAZY_MARGIN = '500px'; // 提前这么多就开始算，滚到之前刚好画完
+  const FRAME_BUDGET = 10;     // 每轮最多占用主线程的毫秒数，剩下的让给交互
 
   /* ------------------------------------------------------------------ 随机 */
 
@@ -230,7 +239,7 @@
   }
 
   function getSketch(img, targetW) {
-    const bucket = Math.min(SKETCH_MAX, Math.max(SKETCH_BUCKET, Math.ceil(targetW / SKETCH_BUCKET) * SKETCH_BUCKET));
+    const bucket = Math.min(SKETCH_MAX, Math.max(SKETCH_MIN, Math.ceil(targetW / SKETCH_STEP) * SKETCH_STEP));
     const key = (img.currentSrc || img.src) + '|' + bucket;
     if (sketchCache.has(key)) return sketchCache.get(key);
     const promise = Promise.resolve()
@@ -517,8 +526,10 @@
       ctx.stroke();
     });
 
-    /* 纤维丝：沿着边加密取样，每个点往外抻一根长短随机的短线 */
-    const density = Math.round(Math.min(760, Math.max(220, W * 1.15)));
+    /* 纤维丝：沿着边加密取样，每个点往外抻一根短线。
+       长度必须收着 —— 抻太长就变成照片上的白划痕，不再是纸边毛茬。 */
+    const lenScale = Math.min(1.6, Math.max(0.5, options.jagScale));
+    const density = Math.round(Math.min(1100, Math.max(300, W * 1.6)));
     for (let i = 0; i < density; i += 1) {
       const index = Math.floor(rnd() * points.length);
       const p = points[index];
@@ -528,8 +539,8 @@
       const norm = Math.hypot(nx, ny) || 1;
       nx /= norm;
       ny /= norm;
-      const side = rnd() < 0.58 ? 1 : -1;   // 多数朝撕口里翻，少数压回纸面
-      const length = W * (0.004 + Math.pow(rnd(), 1.7) * 0.038) * Math.max(0.4, options.jagScale);
+      const side = rnd() < 0.45 ? 1 : -1;   // 多数压回纸面，少数探进撕口
+      const length = W * (0.002 + Math.pow(rnd(), 2.2) * 0.012) * lenScale;
       const skew = (rnd() - 0.5) * 0.9;
       const dark = rnd() < 0.3;
       ctx.beginPath();
@@ -538,15 +549,73 @@
         p[0] + (nx * side + skew) * length,
         p[1] + (ny * side + skew) * length
       );
-      ctx.lineWidth = Math.max(0.55, W * (0.0005 + rnd() * 0.0019));
-      ctx.strokeStyle = dark ? 'rgba(108, 88, 60, .34)' : 'rgba(253, 250, 241, .72)';
-      ctx.globalAlpha = 0.4 + rnd() * 0.55;
+      ctx.lineWidth = Math.max(0.55, W * (0.0004 + rnd() * 0.0014));
+      ctx.strokeStyle = dark ? 'rgba(108, 88, 60, .30)' : 'rgba(253, 250, 241, .70)';
+      ctx.globalAlpha = 0.45 + rnd() * 0.5;
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
 
   /* ------------------------------------------------------------- 挂载 */
+
+  /* 任务队列：一帧只占用 FRAME_BUDGET 毫秒，剩下的时间留给滚动和点击。
+     相册一屏可能几十张，一口气算完会明显卡顿。 */
+  const queue = [];
+  let pumping = false;
+
+  function pump() {
+    pumping = false;
+    const deadline = performance.now() + FRAME_BUDGET;
+    for (;;) {
+      const task = queue.shift();
+      if (!task) return;
+      try {
+        task();
+      } catch (error) {
+        /* 单张算失败不影响其余纸片 */
+      }
+      if (!queue.length || performance.now() >= deadline) break;
+    }
+    if (queue.length) schedule();
+  }
+
+  function schedule() {
+    if (pumping) return;
+    pumping = true;
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(pump, { timeout: 200 });
+    } else {
+      setTimeout(pump, 0);
+    }
+  }
+
+  function enqueue(task) {
+    queue.push(task);
+    schedule();
+  }
+
+  /* 同一张纸片在队列里最多排一次 */
+  function requestRender(plate) {
+    if (plate.__sketchQueued) return;
+    plate.__sketchQueued = true;
+    enqueue(() => {
+      plate.__sketchQueued = false;
+      if (!plate.isConnected) return;
+      render(plate);
+    });
+  }
+
+  /* 已经在文档里的纸片，元素被 replaceChildren 换掉后要断开观察器，否则会越积越多 */
+  const tracked = new Set();
+  function sweep() {
+    tracked.forEach(plate => {
+      if (plate.isConnected) return;
+      tracked.delete(plate);
+      if (plate.__sketchResize) plate.__sketchResize.disconnect();
+      if (plate.__sketchIntersect) plate.__sketchIntersect.disconnect();
+    });
+  }
 
   function render(plate) {
     const img = plate.querySelector('img');
@@ -628,18 +697,31 @@
     el.classList.add('is-sketch');
 
     ensureLabel(el, img);
+    tracked.add(el);
 
-    if (typeof ResizeObserver === 'function') {
-      el.__sketchObserver = new ResizeObserver(() => render(el));
-      el.__sketchObserver.observe(el);
+    /* 懒渲染：滚到附近才开始算线稿。没轮到的纸片就是一张普通照片，
+       不会出现空白块，也不会在打开相册的瞬间占满主线程。 */
+    if (typeof IntersectionObserver === 'function') {
+      el.__sketchIntersect = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          requestRender(el);
+        });
+      }, { rootMargin: LAZY_MARGIN });
+      el.__sketchIntersect.observe(el);
     } else {
-      window.addEventListener('resize', () => render(el), { passive: true });
+      requestRender(el);
     }
 
-    /* 先立刻把纸和撕口画出来，不等图片解码；线稿到了再叠上去 */
-    render(el);
+    if (typeof ResizeObserver === 'function') {
+      el.__sketchResize = new ResizeObserver(() => {
+        if (el.__sketchSignature) requestRender(el);
+      });
+      el.__sketchResize.observe(el);
+    }
+
     if (!(img.complete && img.naturalWidth)) {
-      img.addEventListener('load', () => render(el), { once: true });
+      img.addEventListener('load', () => requestRender(el), { once: true });
     }
   }
 
@@ -650,7 +732,7 @@
     el.dataset.paperSeed = seed || ('reseed-' + Math.random().toString(36).slice(2));
     el.__sketchSeed = hash32(el.dataset.paperSeed);
     el.__sketchSignature = null;
-    render(el);
+    requestRender(el);
   }
 
   function setOptions(next) {
@@ -662,11 +744,12 @@
       if (!plate.__sketchReady) return;
       if (needNewInk) plate.__sketchInk = null;
       plate.__sketchSignature = null;
-      render(plate);
+      requestRender(plate);
     });
   }
 
   function mount(root) {
+    sweep();
     const scope = root || document;
     const plates = scope.querySelectorAll('[data-paper-sketch]');
     plates.forEach(enhance);

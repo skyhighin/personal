@@ -218,14 +218,27 @@ function openCityAlbum(key) {
   if(activeAlbum.sections) renderCitySections(); else renderPhotoGrid(activeAlbum.photos,activeAlbum.name);
   if(!albumDialog.open)albumDialog.showModal(); document.body.classList.add('album-open');
 }
-function appendPhotoButtons(photos,grid) {
-  photos.forEach((photo,index) => {
-    const button=document.createElement('button'); button.type='button';
-    button.setAttribute('aria-label',`查看照片 ${index+1}：${photo.caption || activeAlbum.name}`);
-    const img=document.createElement('img'); img.src=thumbOf(photo);
-    img.alt=photo.caption || activeAlbum.name; img.loading='lazy';
-    button.append(img); button.addEventListener('click',()=>{activePhotos=photos;activeIndex=index;renderPhotoViewer();photoViewerDialog.showModal();});grid.append(button);
-  });
+// 相册格子做成"撕纸线稿"纸片：paper-sketch.js 负责把缩略图变成米色纸张 + 同位置线稿 + 撕口。
+// 纸片上那两行小字取现有数据 —— 标题用 photo.note，退了用城市/分区的 quote，再退用城市名。
+function plateText(value) {
+ const text=(value||'').trim();
+ return text&&text!=='无'?text:'';
+}
+function appendPhotoButtons(photos,grid,place,fallback) {
+ const album=activeAlbum;
+ const fallbackTitle=plateText(fallback)||album.name;
+ const placeName=place||album.name;
+ photos.forEach((photo,index) => {
+  const button=document.createElement('button'); button.type='button';
+  button.setAttribute('data-paper-sketch',''); button.classList.add('paper-plate');
+  button.setAttribute('aria-label',`查看照片 ${index+1}：${photo.caption || album.name}`);
+  const img=document.createElement('img'); img.src=thumbOf(photo);
+  img.alt=photo.caption || album.name; img.loading='lazy';
+  img.dataset.paperTitle=plateText(photo.note)||fallbackTitle;
+  img.dataset.paperPlace=placeName;
+  button.append(img); button.addEventListener('click',()=>{activePhotos=photos;activeIndex=index;renderPhotoViewer();photoViewerDialog.showModal();});grid.append(button);
+ });
+ window.PaperSketch?.mount(grid);
 }
 function renderCitySections() {
   document.querySelector('#album-title').textContent=activeAlbum.name;
@@ -240,10 +253,11 @@ function renderCitySections() {
     const sectionElement=document.createElement('section');sectionElement.id=id;sectionElement.className='album-city-section';
     const headingWrap=document.createElement('div');headingWrap.className='album-section-heading';
     const heading=document.createElement('h3');heading.textContent=section.name;headingWrap.append(heading);
-    const hasQuote=Boolean(section.quote&&section.quote.trim()&&section.quote.trim()!=='无');
-    if(hasQuote){const quote=document.createElement('p');quote.className='album-section-quote';quote.textContent=section.quote.trim();headingWrap.append(quote);}
+    const sectionQuote=plateText(section.quote);
+    const hasQuote=Boolean(sectionQuote);
+    if(hasQuote){const quote=document.createElement('p');quote.className='album-section-quote';quote.textContent=sectionQuote;headingWrap.append(quote);}
     const photoGrid=document.createElement('div');photoGrid.className='album-grid';
-    appendPhotoButtons(section.photos,photoGrid);
+    appendPhotoButtons(section.photos,photoGrid,`${activeAlbum.name} · ${section.name}`,sectionQuote);
     sectionElement.append(headingWrap,photoGrid);grid.append(sectionElement);
   });
 }
@@ -252,7 +266,7 @@ function renderPhotoGrid(photos,title) {
   document.querySelector('#album-title').textContent = title;
   const grid = document.querySelector('#album-grid'); grid.classList.remove('album-city-sections');grid.replaceChildren();
   document.querySelector('#album-empty').hidden = photos.length > 0;
-  appendPhotoButtons(photos,grid);
+  appendPhotoButtons(photos,grid,title,plateText(activeAlbum.quote));
 }
 function renderPhotoViewer() {
   const photos=activePhotos; const photo=photos[activeIndex];
