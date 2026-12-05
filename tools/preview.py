@@ -69,6 +69,10 @@ class PreviewHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if getattr(self, 'is_mp3', False):
             self.send_header('Accept-Ranges', 'bytes')
+        # 预览期间不要缓存。HTML 本身没有 ?v= 版本号，浏览器一旦按启发式规则缓存住
+        # 它，就会一直引用旧版本的脚本和样式 —— 改了代码却「刷新了没变」。
+        self.send_header('Cache-Control', 'no-store, must-revalidate')
+        self.send_header('Pragma', 'no-cache')
         super().end_headers()
 
     def copyfile(self, source, outputfile):

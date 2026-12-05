@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>petal v5 studies</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: #0b0b0b; color: #ddd; padding-bottom: 30px; }
+  h2 { font: 600 13px/1 system-ui; padding: 12px 14px 8px; color: #9ad; letter-spacing: .08em; }
+  .strip { display: flex; align-items: center; justify-content: space-around; padding: 10px 12px 26px; }
+  .cell { position: relative; }
+  .cell .cap { position: absolute; top: calc(100% + 8px); width: 100%; text-align: center; font: 11px system-ui; color: #bbb; }
+  .petal { width: 72px; height: 116px; }
+  .photo-row { display: flex; }
+  .photo { position: relative; width: 50%; height: 190px; overflow: hidden; background-size: cover; background-position: center; }
+  .photo.bright { background-image: url("../assets/backgrounds/home-03.jpg"); }
+  .photo.dark { background-image: url("../assets/backgrounds/home-06.jpg"); }
+  .scatter { position: absolute; inset: 0; }
+  .scatter i { position: absolute; width: 13px; height: 21px; }
+</style>
+</head>
+<body>
+<h2>shape + material candidates (72x116, split bright/dark)</h2>
+<div class="strip" id="mats" style="background:linear-gradient(90deg,#e7dcc8 0 50%,#17232d 50% 100%)"></div>
+<h2>1x scatter over bright photo</h2>
+<div class="photo-row"><div class="photo bright"><div class="scatter" id="sc1"></div></div><div class="photo dark"><div class="scatter" id="sc2"></div></div></div>
+<script>
+  const shape = '62% 38% 58% 42% / 74% 56% 12% 16%';
+  const materials = [
+    ['M1 matte membrane', `
+      radial-gradient(80% 58% at 60% 26%, rgb(244 168 194 / .26), transparent 72%),
+      linear-gradient(122deg, rgb(255 255 255 / .32) 0%, rgb(255 255 255 / .02) 8%, rgb(255 255 255 / 0) 22%),
+      linear-gradient(165deg, #fdf3f7 0%, #f7d3e2 34%, #eeb0c9 68%, #c06a8d 100%)`,
+      ['inset .4px .5px .6px rgb(255 255 255 / .55)', 'inset -.9px -.7px 1.8px rgb(112 28 56 / .22)', 'inset 0 -1.6px 2.6px rgb(150 44 82 / .16)']],
+    ['M2 backlit', `
+      radial-gradient(85% 60% at 58% 30%, rgb(244 168 194 / .20), transparent 72%),
+      linear-gradient(122deg, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / .02) 7%, rgb(255 255 255 / 0) 20%),
+      linear-gradient(165deg, #fff6fa 0%, #f9dbe8 32%, #f0b6ce 66%, #b95f84 100%)`,
+      ['inset .4px .5px .6px rgb(255 255 255 / .55)', 'inset -.8px -.6px 1.6px rgb(112 28 56 / .18)', 'inset 0 -2px 2px rgb(255 214 232 / .40)', 'inset 0 2px 3px rgb(255 255 255 / .16)']],
+    ['M3 strong curl', `
+      radial-gradient(70% 55% at 38% 24%, rgb(255 236 243 / .30), transparent 70%),
+      linear-gradient(112deg, rgb(255 255 255 / .26) 0%, rgb(255 255 255 / 0) 26%, rgb(255 255 255 / 0) 60%, rgb(104 24 52 / .30) 100%),
+      linear-gradient(168deg, #fbf1f6 0%, #f4c9dc 36%, #e6a2bd 70%, #ad4e75 100%)`,
+      ['inset .4px .4px .5px rgb(255 255 255 / .45)', 'inset -1.6px -1px 2.4px rgb(104 24 52 / .30)', 'inset 0 -1.4px 2px rgb(140 40 76 / .18)']],
+    ['M4 watercolor flat', `
+      radial-gradient(90% 70% at 52% 40%, rgb(244 160 190 / .22), transparent 74%),
+      linear-gradient(158deg, #fdf6f9 0%, #f6d2e1 40%, #eab2ca 72%, #c27795 100%)`,
+      ['inset 0 0 .6px rgb(255 255 255 / .35)', 'inset 0 0 2px rgb(140 50 84 / .16)']],
+    ['M5 deep base', `
+      linear-gradient(100deg, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0) 58%, rgb(120 30 62 / .26) 100%),
+      radial-gradient(120% 75% at 48% 105%, rgb(158 48 86 / .42), rgb(158 48 86 / 0) 55%),
+      linear-gradient(168deg, #fdf4f8 0%, #f6d0e0 38%, #e8a5c0 70%, #b05b80 100%)`,
+      ['inset .4px .5px .6px rgb(255 255 255 / .5)', 'inset -1px -.8px 2px rgb(110 26 54 / .22)']],
+  ];
+  const mats = document.getElementById('mats');
+  for (const [label, bg, shadows] of materials) {
+    const cell = document.createElement('div'); cell.className = 'cell';
+    const p = document.createElement('div'); p.className = 'petal';
+    p.style.borderRadius = shape;
+    p.style.background = bg;
+    p.style.boxShadow = shadows.join(',');
+    const c = document.createElement('div'); c.className = 'cap'; c.textContent = label;
+    cell.append(p, c); mats.appendChild(cell);
+  }
+
+  function scatter(host) {
+    for (let i = 0; i < 22; i++) {
+      const p = document.createElement('i');
+      p.style.left = (3 + (i % 11) * 8.4) + '%';
+      p.style.top = (6 + Math.floor(i / 11) * 40 + (i % 3) * 10) + '%';
+      p.style.borderRadius = shape;
+      p.style.background = materials[i % 5][1];
+      p.style.boxShadow = materials[i % 5][2].join(',');
+      p.style.opacity = String(0.45 + (i % 4) * 0.14);
+      host.appendChild(p);
+    }
+  }
+  scatter(document.getElementById('sc1'));
+  scatter(document.getElementById('sc2'));
+</script>
+</body>
+</html>

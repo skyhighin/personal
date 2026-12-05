@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>petal v5 realistic test</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: #0b0b0b; color: #ddd; }
+  h2 { font: 600 13px/1 system-ui; padding: 10px 14px 4px; color: #9ad; letter-spacing: .08em; }
+  .row { display: flex; gap: 0; }
+  .panel { position: relative; width: 50vw; height: 260px; overflow: hidden; }
+  .panel.bright { background: url("../assets/backgrounds/home-03.jpg") center/cover; }
+  .panel.dark   { background: url("../assets/backgrounds/home-06.jpg") center/cover; }
+  .panel.dark2  { background: url("../assets/backgrounds/home-lower-dark.png") center/cover; }
+
+  /* ===== candidate CSS (mirror of the deliverable) ===== */
+  .hero-drift { position: relative; inset: 0; overflow: hidden; pointer-events: none; }
+  .hero-drift span {
+    --petal-color: rgb(250 214 229 / .82);
+    --sway: 12px;
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    opacity: 0;
+    width: 13px;
+    height: 21px;
+    border-radius: 62% 38% 46% 54% / 56% 60% 42% 40%;
+    filter: drop-shadow(0 1px 1.4px rgb(74 26 47 / .30)) drop-shadow(0 0 5px rgb(255 196 218 / .22));
+    animation:
+      hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+      hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  }
+  .hero-drift span::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(101deg,
+        rgb(255 255 255 / .42) 0%, rgb(255 255 255 / .07) 20%,
+        rgb(255 255 255 / 0) 52%, rgb(148 48 84 / .32) 100%),
+      radial-gradient(140% 92% at 48% 108%, rgb(146 44 82 / .40), rgb(146 44 82 / 0) 62%),
+      linear-gradient(168deg,
+        color-mix(in oklab, var(--petal-color) 42%, #eef3ff) 0%,
+        var(--petal-color) 34%,
+        color-mix(in oklab, var(--petal-color) 74%, #f0a3b6) 66%,
+        color-mix(in oklab, var(--petal-color) 52%, #a8335b) 100%);
+    box-shadow:
+      inset .5px .8px 1px rgb(255 255 255 / .60),
+      inset -1.2px -.8px 2px rgb(120 34 62 / .30),
+      inset 0 -2px 3px rgb(150 48 84 / .22);
+    animation:
+      hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+      hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+  }
+  .hero-drift span:nth-child(2n) { --sway: -15px; }
+  .hero-drift span:nth-child(5n) { --sway: 23px; }
+  .hero-drift span:nth-child(7n) { --sway: -21px; }
+  .hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+  .hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .84); }
+  .hero-drift span:nth-child(4n+2) { --petal-color: rgb(244 218 232 / .80); }
+  .hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .82); }
+  .hero-drift span:nth-child(5n) { width: 20px; height: 32px; }
+  .hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+  .hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 9px; height: 15px; }
+
+  /* static gallery: kill motion, enlarge, spread out */
+  .gallery .hero-drift { position: absolute; inset: 0; }
+  .gallery .hero-drift span { animation: none; opacity: 1; transform: none; translate: none; }
+  .gallery .hero-drift span::before { animation: none; transform: none; translate: none; }
+  .gallery.big .hero-drift span { width: 39px; height: 63px; }
+  .gallery.big .hero-drift span:nth-child(5n) { width: 60px; height: 96px; }
+  .gallery.big .hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 48px; height: 78px; }
+  .gallery.big .hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 27px; height: 45px; }
+
+  @keyframes hero-drift { 0%{opacity:0;transform:translate3d(0,0,0);} 10%{opacity:var(--petal-opacity,.42);} 100%{opacity:0;transform:translate3d(var(--drift),100dvh,0);} }
+  @keyframes hero-petal-speed { 0%,100%{translate:0 0;} 50%{translate:0 var(--speed-swing,0px);} }
+  @keyframes hero-petal-spin { 0%{transform:rotate(0deg);} 100%{transform:rotate(360deg);} }
+  @keyframes hero-petal-sway { 0%,100%{translate:0 0;scale:.9 1;} 18%{translate:var(--sway) 0;scale:.55 1;} 39%{translate:calc(0px - var(--sway)) 0;scale:1 1;} 61%{translate:calc(var(--sway)/2) 0;scale:.35 1;} 84%{translate:calc(0px - var(--sway)/2) 0;scale:.82 1;} }
+</style>
+</head>
+<body>
+<h2>1x over bright photo</h2>
+<div class="panel bright gallery small"><div class="hero-drift" aria-hidden="true"></div></div>
+<h2>1x over dark photo</h2>
+<div class="panel dark gallery small"><div class="hero-drift" aria-hidden="true"></div></div>
+<h2>3x over bright photo</h2>
+<div class="panel bright gallery big"><div class="hero-drift" aria-hidden="true"></div></div>
+<h2>3x over dark photo</h2>
+<div class="panel dark gallery big"><div class="hero-drift" aria-hidden="true"></div></div>
+
+<h2>shape studies (80x128)</h2>
+<div class="panel shapes" id="shapes"></div>
+
+<script>
+  const shapeList = [
+    ['58% 42% 54% 46% / 70% 60% 16% 20%', 'tear A'],
+    ['62% 38% 58% 42% / 74% 56% 12% 16%', 'tear B'],
+    ['70% 30% 62% 38% / 66% 58% 10% 18%', 'lean C'],
+    ['52% 48% 50% 50% / 62% 62% 14% 14%', 'symmetric D'],
+    ['78% 22% 68% 32% / 62% 50% 12% 20%', 'sharp E'],
+    ['46% 54% 44% 56% / 68% 62% 18% 22%', 'soft F'],
+  ];
+  const shapes = document.getElementById('shapes');
+  shapes.style.display = 'flex';
+  shapes.style.alignItems = 'center';
+  shapes.style.justifyContent = 'space-around';
+  shapes.style.background = 'linear-gradient(90deg,#e7dcc8 0 50%,#17232d 50% 100%)';
+  for (const [radius, label] of shapeList) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;width:80px;height:128px;';
+    const p = document.createElement('div');
+    p.style.cssText = `width:80px;height:128px;border-radius:${radius};
+      background:
+        linear-gradient(101deg, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / 0) 46%, rgb(120 38 70 / .26) 100%),
+        linear-gradient(168deg, #f6eef4 0%, #f2c9da 42%, #d98aa8 74%, #a83f63 100%);
+      box-shadow: inset .5px .8px 1px rgb(255 255 255 / .5), inset -1px -1px 2px rgb(120 34 62 / .22);`;
+    const t = document.createElement('div');
+    t.textContent = label;
+    t.style.cssText = 'position:absolute;bottom:-18px;width:100%;text-align:center;font:11px system-ui;color:#ccc;';
+    wrap.append(p, t);
+    shapes.appendChild(wrap);
+  }
+</script>
+  // fill each gallery with 24 petals scattered across the panel
+  for (const layer of document.querySelectorAll('.gallery .hero-drift')) {
+    for (let i = 0; i < 24; i++) {
+      const s = document.createElement('span');
+      s.style.setProperty('--x', (4 + (i % 12) * 7.6) + '%');
+      s.style.setProperty('--top', (6 + Math.floor(i / 12) * 42 + (i % 3) * 9) + '%');
+      s.style.top = 'var(--top)';
+      layer.appendChild(s);
+    }
+  }
+</script>
+</body>
+</html>

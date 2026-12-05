@@ -4,26 +4,42 @@
  * 参考效果：小红书 Vincent King《当token用不完的时候》—— 把旧照扔给 AI，得到全新的照片。
  *
  * 技术上全部在 canvas 里现算，不依赖任何预先生成的素材：
- *   1. 用 Sobel 边缘检测把原图变成"线稿"（自适应阈值 + 墨色渐变，缓存按图源复用）。
+ *   1. 用 Sobel 边缘检测把原图变成"线稿"（自适应阈值 + 墨色渐变，按图源与尺寸分档缓存）。
  *   2. 用固定种子生成一条撕口轮廓（多谐波 + 高频毛边），同一张照片每次刷新形状一致。
- *   3. 纸张区域 = 整块矩形减去撕口（evenodd），所以撕口里透出的是底下那张原彩照。
+ *   3. 纸张区域 = 整块矩形减去撕口（evenodd 裁剪），所以撕口里透出的是底下那张原彩照。
  *
- * 用法（标记驱动，零 API 调用也能用）：
+ * 用法（标记驱动）：
  *   <figure class="paper-plate" data-paper-sketch>
  *     <img src="..." alt="..." data-paper-title="OUTWARD, SLOWLY" data-paper-place="PANTHEON / PARIS">
  *   </figure>
  *   <script src="paper-sketch.js" defer></script>
- * 不写 data-paper-title / data-paper-place 时，模块会自己找 figcaption 里的文字当标题，找不到就留空。
+ * 不写 data-paper-title / data-paper-place 时，模块会退而用 figcaption 的文字当标题，再没有就留空。
  *
- * 在支持 canvas 的环境里，标签文字用 DOM 渲染（便于字体与无障碍）；脚本没跑起来时页面上就是一张普通彩照。
+ * 脚本没跑起来、或者图片跨域导致 getImageData 失败时，页面上就是一张普通彩照，不会出现空白块。
  */
 (function () {
   'use strict';
+
+  const canUseCanvas = typeof HTMLCanvasElement !== 'undefined' && typeof document !== 'undefined';
+
+  /* 可调参数：setOptions() 改这些；改 keepRatio 会清掉线稿缓存重新算 */
+  const options = {
+    keepRatio: 0.028,  // 线稿密度：只保留梯度最强的这一比例，越小线越少
+    tearScale: 1,      // 撕口大小倍率
+    jagScale: 1,       // 毛边强度倍率
+    warmth: 0,         // 纸质冷暖：-1 偏冷灰，+1 偏琥珀
+    inkDensity: 0.82   // 墨线压印强度
+  };
 
   const INK_DARK = [33, 50, 63];
   const INK_LIGHT = [148, 183, 212];
   const FIBER_LIGHT = '#fdfaf1';
   const SEAM_DARK = 'rgba(94, 72, 46, .38)';
+
+  /* 三种纸色：中性 / 偏暖 / 偏冷 */
+  const PAPER_NEUTRAL = [[249, 244, 233], [241, 233, 214], [227, 216, 188]];
+  const PAPER_WARM = [[251, 244, 227], [244, 231, 202], [230, 210, 165]];
+  const PAPER_COOL = [[245, 243, 239], [233, 230, 223], [215, 212, 205]];
 
   /* 撕口落点预设：偏向边缘，让口子常常啃掉一角，更像真的撕开过 */
   const TEAR_SPOTS = [
@@ -33,10 +49,9 @@
   ];
 
   const NOISE_TILE = 128;
-  const SKETCH_BUCKET = 400;   // 线稿按 400px 分档缓存
+  const SKETCH_BUCKET = 400;   // 线稿按 400px 分档缓存，避免同一张图重复算
   const SKETCH_MAX = 1600;
-
-  const isCanvasNativeHeight = typeof HTMLCanvasElement !== 'undefined';
+  const MAX_HOLE_SHARE = 0.42; // 撕口面积占整张纸的上限
 
   /* ------------------------------------------------------------------ 随机 */
 
@@ -59,6 +74,27 @@
     };
   }
 
+  function mixChannel(a, b, t) {
+    return Math.round(a + (b - a) * t);
+  }
+
+  function cssColor(rgb) {
+    return 'rgb(' + rgb[0] + ' ' + rgb[1] + ' ' + rgb[2] + ')';
+  }
+
+  /* 按 warmth 在中性纸色和目标纸色之间插值 */
+  function paperStops() {
+    const warmth = Math.max(-1, Math.min(1, options.warmth));
+    if (!warmth) return PAPER_NEUTRAL.map(cssColor);
+    const target = warmth > 0 ? PAPER_WARM : PAPER_COOL;
+    const t = Math.abs(warmth);
+    return PAPER_NEUTRAL.map((base, i) => cssColor([
+      mixChannel(base[0], target[i][0], t),
+      mixChannel(base[1], target[i][1], t),
+      mixChannel(base[2], target[i][2], t)
+    ]));
+  }
+
   /* ------------------------------------------------------------ 线稿生成 */
 
   const sketchCache = new Map();
@@ -72,10 +108,11 @@
         for (let dy = -1; dy <= 1; dy += 1) {
           const yy = y + dy;
           if (yy < 0 || yy >= h) continue;
+          const base = yy * w;
           for (let dx = -1; dx <= 1; dx += 1) {
             const xx = x + dx;
             if (xx < 0 || xx >= w) continue;
-            sum += src[yy * w + xx];
+            sum += src[base + xx];
             count += 1;
           }
         }
@@ -107,14 +144,14 @@
 
     const total = w * h;
     const data = source.data;
-    const grayA = new Float32Array(total);
+    let a = new Float32Array(total);
     for (let i = 0, j = 0; i < total; i += 1, j += 4) {
-      grayA[i] = (data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114) / 255;
+      a[i] = (data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114) / 255;
     }
 
-    let a = grayA;
+    /* 三遍盒式模糊 ≈ 一次高斯，先把照片的细颗粒抹掉，线才干净 */
     let b = new Float32Array(total);
-    for (let pass = 0; pass < 2; pass += 1) {
+    for (let pass = 0; pass < 3; pass += 1) {
       boxBlur(a, b, w, h);
       const swap = a;
       a = b;
@@ -145,9 +182,8 @@
       }
     }
 
-    /* 自适应阈值：只保留最强的约 5% 梯度，避免细节照片变成一团墨 */
-    const keepRatio = 0.05;
-    const budget = total * keepRatio;
+    /* 自适应阈值：只留最强的 keepRatio 那部分梯度，避免细节照片糊成一团墨 */
+    const budget = total * options.keepRatio;
     let acc = 0;
     let hi = 1;
     for (let bin = 256; bin >= 0; bin -= 1) {
@@ -156,10 +192,10 @@
     }
     hi = Math.max(hi, 0.035);
     const lo = hi * 0.42;
+    const span = hi - lo;
 
     const out = ctx.createImageData(w, h);
     const od = out.data;
-    const span = hi - lo;
     for (let y = 1; y < h - 1; y += 1) {
       for (let x = 1; x < w - 1; x += 1) {
         const i = y * w + x;
@@ -167,7 +203,7 @@
         if (t <= 0.05) continue;
         if (t > 1) t = 1;
 
-        /* 孤立噪点抑制：3x3 内至少还要有一个够强的邻居 */
+        /* 孤立噪点抑制：3×3 里至少还要有一个够强的邻居 */
         let support = 0;
         if (mag[i - w] > lo) support += 1;
         if (mag[i + w] > lo) support += 1;
@@ -230,6 +266,8 @@
 
   /* ------------------------------------------------------------- 几何 */
 
+  /* 与 CSS 的 object-fit: cover 一致：等比放大到盖满，多出来的部分居中裁掉。
+     线稿必须用同一套几何铺到纸上，否则和底层照片对不齐。 */
   function coverRect(iw, ih, W, H) {
     const scale = Math.max(W / iw, H / ih);
     const w = iw * scale;
@@ -237,28 +275,51 @@
     return { x: (W - w) / 2, y: (H - h) / 2, w, h };
   }
 
-  /* 撕口轮廓：多谐波决定大形，高频项决定毛边 */
+  /* 撕口轮廓：多谐波决定大形，多层高频项决定毛边。
+     约束：所有调制项之和必须留有余量，保证半径恒为正 —— 否则曲线会自交，
+     在 evenodd 裁剪下裂成一片片零碎的照片补丁。 */
   function makeTearPoints(rnd, W, H) {
     const spot = TEAR_SPOTS[Math.floor(rnd() * TEAR_SPOTS.length)];
     const base = Math.min(W, H);
-    const rx = base * (0.34 + rnd() * 0.28);
-    const ry = base * (0.34 + rnd() * 0.28);
+    const scale = options.tearScale;
+    const rx = base * (0.28 + rnd() * 0.16) * scale;
+    const ry = base * (0.28 + rnd() * 0.16) * scale;
+
+    /* 大形：3~5 个低次谐波，振幅按次数递减 */
     const harmonics = [];
     const count = 3 + Math.floor(rnd() * 3);
     for (let i = 0; i < count; i += 1) {
-      harmonics.push({
-        k: 1 + i + Math.floor(rnd() * 2),
-        a: (0.06 + rnd() * 0.42) / (i + 1),
-        p: rnd() * Math.PI * 2
-      });
+      harmonics.push({ k: 1 + i + Math.floor(rnd() * 2), a: (0.06 + rnd() * 0.42) / (i + 1), p: rnd() * Math.PI * 2 });
     }
-    const jagAmp = 0.012 + rnd() * 0.022;
-    const jagFreq = 15 + Math.floor(rnd() * 26);
-    const jagPhase = rnd() * Math.PI * 2;
-    const secondFreq = jagFreq + 7 + Math.floor(rnd() * 17);
-    const secondPhase = rnd() * Math.PI * 2;
+    /* 归一化：低次谐波总振幅压到 0.5 以内 */
+    const harmonicSum = harmonics.reduce((sum, h) => sum + h.a, 0);
+    if (harmonicSum > 0.5) {
+      harmonics.forEach(h => { h.a *= 0.5 / harmonicSum; });
+    }
 
-    const n = 260;
+    /* 毛边：四个八度，振幅随倍频递减，总和压到 0.16 以内 */
+    const octaves = [0, 1, 2, 3].map(level => ({
+      k: 13 + level * 17 + Math.floor(rnd() * 23),
+      a: (0.016 + rnd() * 0.016) / Math.pow(2.1, level),
+      p: rnd() * Math.PI * 2
+    }));
+    const octaveSum = octaves.reduce((sum, o) => sum + o.a, 0) * options.jagScale;
+    if (octaveSum > 0.16) {
+      octaves.forEach(o => { o.a *= 0.16 / octaveSum; });
+    }
+
+    /* 几处深一点的豁口，避免整条边均匀平等 */
+    const notches = [];
+    const notchCount = 2 + Math.floor(rnd() * 4);
+    for (let i = 0; i < notchCount; i += 1) {
+      notches.push({ at: rnd() * Math.PI * 2, width: 0.08 + rnd() * 0.25, depth: (0.03 + rnd() * 0.07) * options.jagScale });
+    }
+    const notchSum = notches.reduce((sum, n) => sum + n.depth, 0);
+    if (notchSum > 0.2) {
+      notches.forEach(n => { n.depth *= 0.2 / notchSum; });
+    }
+
+    const n = 640;
     const points = [];
     for (let i = 0; i < n; i += 1) {
       const theta = i / n * Math.PI * 2;
@@ -267,14 +328,50 @@
         const h = harmonics[k];
         m += h.a * Math.sin(h.k * theta + h.p);
       }
-      m += jagAmp * Math.sin(jagFreq * theta + jagPhase);
-      m += jagAmp * 0.5 * Math.sin(secondFreq * theta + secondPhase);
+      for (let k = 0; k < octaves.length; k += 1) {
+        const o = octaves[k];
+        m += o.a * Math.sin(o.k * theta + o.p);
+      }
+      for (let k = 0; k < notches.length; k += 1) {
+        const notch = notches[k];
+        let d = theta - notch.at;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        if (Math.abs(d) < notch.width) {
+          m -= notch.depth * (1 - Math.abs(d) / notch.width) * (0.5 + 0.5 * Math.cos(d / notch.width * Math.PI));
+        }
+      }
+      if (m < 0.34) m = 0.34;   // 半径永不为负：兜底防自交
       points.push([
         spot[0] * W + Math.cos(theta) * rx * m,
         spot[1] * H + Math.sin(theta) * ry * m
       ]);
     }
+
+    /* 面积封顶：撕口最多吃掉整张纸的 MAX_HOLE_SHARE，多了就把整条曲线往落点收缩。
+       曲线相对落点是星形的，按 k 收缩，面积按 k² 变。 */
+    const area = Math.abs(shoelace(points));
+    const cap = MAX_HOLE_SHARE * W * H;
+    if (area > cap) {
+      const k = Math.sqrt(cap / area);
+      const cx = spot[0] * W;
+      const cy = spot[1] * H;
+      for (let i = 0; i < points.length; i += 1) {
+        points[i][0] = cx + (points[i][0] - cx) * k;
+        points[i][1] = cy + (points[i][1] - cy) * k;
+      }
+    }
     return points;
+  }
+
+  function shoelace(points) {
+    let sum = 0;
+    for (let i = 0; i < points.length; i += 1) {
+      const p = points[i];
+      const q = points[(i + 1) % points.length];
+      sum += p[0] * q[1] - q[0] * p[1];
+    }
+    return sum / 2;
   }
 
   function tracePath(ctx, points) {
@@ -306,10 +403,6 @@
       if (y > maxY) maxY = y;
     });
     return {
-      minX: Math.max(0, minX) / W,
-      maxX: Math.min(W, maxX) / W,
-      minY: Math.max(0, minY) / H,
-      maxY: Math.min(H, maxY) / H,
       cx: ((minX + maxX) / 2) / W,
       cy: ((minY + maxY) / 2) / H
     };
@@ -337,13 +430,15 @@
     tracePath(ctx, points);
     ctx.clip('evenodd');
 
+    const stops = paperStops();
     const grad = ctx.createLinearGradient(0, 0, W * 0.35, H);
-    grad.addColorStop(0, '#f9f4e9');
-    grad.addColorStop(0.5, '#f1e9d6');
-    grad.addColorStop(1, '#e3d8bc');
+    grad.addColorStop(0, stops[0]);
+    grad.addColorStop(0.5, stops[1]);
+    grad.addColorStop(1, stops[2]);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    /* 纸面不匀的色斑 */
     const rnd = makeRng(0x51ed2701);
     for (let i = 0; i < 30; i += 1) {
       const cx = rnd() * W;
@@ -356,6 +451,7 @@
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
 
+    /* 纸纤维颗粒 */
     ctx.globalCompositeOperation = 'overlay';
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = ctx.createPattern(getNoiseTile(), 'repeat');
@@ -363,17 +459,18 @@
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
-    /* 2. 线稿压在纸面上（multiply 让墨和纸的纤维咬在一起） */
+    /* 2. 线稿压在纸面上（multiply 让墨和纸纤维咬在一起）
+       关键：按 cover 几何铺，和底层 <img> 的 object-fit: cover 完全对齐 */
     if (ink) {
+      const box = coverRect(ink.width, ink.height, W, H);
       ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = 0.82;
-      ctx.drawImage(ink, 0, 0, W, H);
+      ctx.globalAlpha = options.inkDensity;
+      ctx.drawImage(ink, box.x, box.y, box.w, box.h);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    /* 3. 撕口内侧的阴影：只在纸的内侧可见 */
-    ctx.save();
+    /* 3. 撕口内侧的阴影：被纸的裁剪吃掉一半，只剩内侧那道暗边 */
     ctx.beginPath();
     ctx.rect(0, 0, W, H);
     tracePath(ctx, points);
@@ -381,37 +478,71 @@
     ctx.beginPath();
     tracePath(ctx, points);
     ctx.lineWidth = Math.max(3, W * 0.02);
-    ctx.strokeStyle = 'rgba(96, 72, 44, .16)';
-    ctx.shadowColor = 'rgba(88, 62, 34, .42)';
-    ctx.shadowBlur = Math.max(6, W * 0.022);
+    ctx.strokeStyle = 'rgba(96, 72, 44, .11)';
+    ctx.shadowColor = 'rgba(88, 62, 34, .30)';
+    ctx.shadowBlur = Math.max(6, W * 0.028);
     ctx.stroke();
-    ctx.restore();
 
     ctx.restore();
 
-    /* 4. 撕口的纤维毛边：压在纸和照片的交界上 */
-    const fiberRnd = makeRng(0x2c1b3d57);
-    const passes = [
-      { amp: W * 0.014, width: Math.max(2.4, W * 0.0055), alpha: 0.34, color: FIBER_LIGHT },
-      { amp: W * 0.008, width: Math.max(1.5, W * 0.0032), alpha: 0.42, color: FIBER_LIGHT },
-      { amp: W * 0.004, width: Math.max(1, W * 0.0016), alpha: 0.3, color: FIBER_LIGHT }
-    ];
-    passes.forEach(pass => {
-      ctx.beginPath();
-      tracePath(ctx, jitterPoints(points, fiberRnd, pass.amp));
-      ctx.lineWidth = pass.width;
-      ctx.strokeStyle = pass.color;
-      ctx.globalAlpha = pass.alpha;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    });
+    /* 4. 撕口的纤维毛边：压在纸和照片的交界上，像从纸里扯出来的茬 */
+    paintFibers(ctx, points, W);
 
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.5;
     ctx.beginPath();
     tracePath(ctx, points);
     ctx.lineWidth = Math.max(0.8, W * 0.0012);
     ctx.strokeStyle = SEAM_DARK;
     ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /* 沿撕口撒一圈短纤维：真实撕开的纸边就是一层参差的纤维，不是一条光滑的线 */
+  function paintFibers(ctx, points, W) {
+    const rnd = makeRng(0x2c1b3d57);
+
+    /* 底衬：一条若有若无的米白带，先把纸边"褪"出来 */
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    [
+      { amp: 0.013, width: 0.0085, alpha: 0.32 },
+      { amp: 0.007, width: 0.0048, alpha: 0.42 },
+      { amp: 0.003, width: 0.0022, alpha: 0.32 }
+    ].forEach(pass => {
+      ctx.beginPath();
+      tracePath(ctx, jitterPoints(points, rnd, W * pass.amp * options.jagScale));
+      ctx.lineWidth = Math.max(1, W * pass.width);
+      ctx.strokeStyle = FIBER_LIGHT;
+      ctx.globalAlpha = pass.alpha;
+      ctx.stroke();
+    });
+
+    /* 纤维丝：沿着边加密取样，每个点往外抻一根长短随机的短线 */
+    const density = Math.round(Math.min(760, Math.max(220, W * 1.15)));
+    for (let i = 0; i < density; i += 1) {
+      const index = Math.floor(rnd() * points.length);
+      const p = points[index];
+      const q = points[(index + 1) % points.length];
+      let nx = -(q[1] - p[1]);
+      let ny = q[0] - p[0];
+      const norm = Math.hypot(nx, ny) || 1;
+      nx /= norm;
+      ny /= norm;
+      const side = rnd() < 0.58 ? 1 : -1;   // 多数朝撕口里翻，少数压回纸面
+      const length = W * (0.004 + Math.pow(rnd(), 1.7) * 0.038) * Math.max(0.4, options.jagScale);
+      const skew = (rnd() - 0.5) * 0.9;
+      const dark = rnd() < 0.3;
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.lineTo(
+        p[0] + (nx * side + skew) * length,
+        p[1] + (ny * side + skew) * length
+      );
+      ctx.lineWidth = Math.max(0.55, W * (0.0005 + rnd() * 0.0019));
+      ctx.strokeStyle = dark ? 'rgba(108, 88, 60, .34)' : 'rgba(253, 250, 241, .72)';
+      ctx.globalAlpha = 0.4 + rnd() * 0.55;
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -423,35 +554,44 @@
     if (!img || !canvas) return;
 
     const box = plate.getBoundingClientRect();
-    const cssW = Math.max(1, Math.round(box.width));
-    const cssH = Math.max(1, Math.round(box.height));
-    if (!cssW || !cssH) return;
+    const cssW = Math.round(box.width);
+    const cssH = Math.round(box.height);
+    if (cssW < 2 || cssH < 2) {
+      /* 版面还没算出来（元素刚插入、或父级还藏着），下一帧再试一次 */
+      if (!plate.__sketchRetry) {
+        plate.__sketchRetry = true;
+        requestAnimationFrame(() => {
+          plate.__sketchRetry = false;
+          render(plate);
+        });
+      }
+      return;
+    }
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = Math.round(cssW * dpr);
     const H = Math.round(cssH * dpr);
-    const signature = W + 'x' + H;
-    if (plate.__sketchSignature === signature && canvas.width === W && canvas.height === H) return;
-    plate.__sketchSignature = signature;
-
-    canvas.width = W;
-    canvas.height = H;
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    } else if (plate.__sketchSignature === W + 'x' + H) {
+      return;   // 尺寸没变、也没被要求重画
+    }
+    plate.__sketchSignature = W + 'x' + H;
 
     const rnd = makeRng(plate.__sketchSeed);
     const points = makeTearPoints(rnd, W, H);
     plate.dataset.sketchLabel = labelPlacement(tearBounds(points, W, H));
-
     plate.__sketchPoints = points;
+
     paintPlate(canvas, plate.__sketchInk || null, points, W, H);
+    plate.classList.add('is-painted');
 
     getSketch(img, W).then(ink => {
       if (!ink || canvas !== plate.__sketchCanvas) return;
       if (canvas.width !== W || canvas.height !== H) return;
       plate.__sketchInk = ink;
       paintPlate(canvas, ink, plate.__sketchPoints, W, H);
-      plate.classList.add('is-painted');
-    }).catch(() => {
-      plate.classList.add('is-painted');
     });
   }
 
@@ -470,11 +610,11 @@
     const fallback = caption ? caption.textContent.trim() : '';
     label.querySelector('em').textContent = title || fallback;
     label.querySelector('small').textContent = place;
-    label.hidden = !(title || place);
+    label.hidden = !(title || place || fallback);
   }
 
   function enhance(el) {
-    if (!isCanvasNativeHeight || !el || el.__sketchReady) return;
+    if (!canUseCanvas || !el || el.__sketchReady) return;
     const img = el.querySelector('img');
     if (!img) return;
     el.__sketchReady = true;
@@ -484,24 +624,46 @@
     canvas.setAttribute('aria-hidden', 'true');
     el.appendChild(canvas);
     el.__sketchCanvas = canvas;
-    el.__sketchSeed = hash32(el.dataset.paperSeed || img.getAttribute('src') || String(Math.random()));
+    el.__sketchSeed = hash32(el.dataset.paperSeed || img.getAttribute('src') || 'plate');
     el.classList.add('is-sketch');
 
     ensureLabel(el, img);
 
     if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(() => render(el));
-      observer.observe(el);
-      el.__sketchObserver = observer;
+      el.__sketchObserver = new ResizeObserver(() => render(el));
+      el.__sketchObserver.observe(el);
     } else {
       window.addEventListener('resize', () => render(el), { passive: true });
     }
 
-    if (img.complete && img.naturalWidth) {
-      render(el);
-    } else {
+    /* 先立刻把纸和撕口画出来，不等图片解码；线稿到了再叠上去 */
+    render(el);
+    if (!(img.complete && img.naturalWidth)) {
       img.addEventListener('load', () => render(el), { once: true });
     }
+  }
+
+  /* 换一个撕口形状：种子变了，线稿缓存还能复用 */
+  function reseed(el, seed) {
+    if (!el) return;
+    if (!el.__sketchReady) { enhance(el); return; }
+    el.dataset.paperSeed = seed || ('reseed-' + Math.random().toString(36).slice(2));
+    el.__sketchSeed = hash32(el.dataset.paperSeed);
+    el.__sketchSignature = null;
+    render(el);
+  }
+
+  function setOptions(next) {
+    if (!next) return;
+    const needNewInk = 'keepRatio' in next;
+    Object.assign(options, next);
+    if (needNewInk) sketchCache.clear();
+    document.querySelectorAll('[data-paper-sketch]').forEach(plate => {
+      if (!plate.__sketchReady) return;
+      if (needNewInk) plate.__sketchInk = null;
+      plate.__sketchSignature = null;
+      render(plate);
+    });
   }
 
   function mount(root) {
@@ -511,7 +673,7 @@
     return plates.length;
   }
 
-  window.PaperSketch = { mount, render, enhance };
+  window.PaperSketch = { mount, render, enhance, reseed, setOptions, options };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => mount(), { once: true });

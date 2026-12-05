@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>petal v5 final</title>
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: #0b0b0b; color: #eee; }
+  h2 { font: 600 13px/1 system-ui; padding: 10px 14px 6px; color: #8cf; letter-spacing: .08em; }
+
+  /* ============ DELIVERABLE CSS ============ */
+  .hero-drift { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .hero-drift span {
+    --petal-color: rgb(250 214 229 / .82);
+    --sway: 12px;
+    position: absolute; top: -14%; left: var(--x);
+    width: 14px; height: 22px; opacity: 0;
+    border-radius: 62% 38% 58% 42% / 74% 56% 12% 16%;
+    filter: drop-shadow(0 1px 1.3px rgb(64 20 40 / .34));
+    animation:
+      hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+      hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  }
+  .hero-drift span::before {
+    content: ""; position: absolute; inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(122deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .04) 10%, rgb(255 255 255 / 0) 26%),
+      radial-gradient(84% 64% at 58% 32%, rgb(242 158 188 / .34), transparent 74%),
+      radial-gradient(132% 86% at 46% 104%, rgb(146 40 78 / .46), rgb(146 40 78 / 0) 58%),
+      linear-gradient(calc(168deg + var(--petal-tilt, 0deg)),
+        color-mix(in oklab, var(--petal-color) 30%, #e9efff) 0%,
+        var(--petal-color) 32%,
+        color-mix(in oklab, var(--petal-color) 82%, #ec86a9) 68%,
+        color-mix(in oklab, var(--petal-color) 48%, #9c2f56) 100%);
+    box-shadow:
+      inset .4px .5px .7px rgb(255 255 255 / .55),
+      inset -1.1px -.8px 2px rgb(104 22 50 / .26),
+      inset 0 -1.6px 2.4px rgb(146 40 78 / .18);
+    animation:
+      hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+      hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+  }
+  .hero-drift span:nth-child(2n) { --sway: -15px; }
+  .hero-drift span:nth-child(5n) { --sway: 23px; }
+  .hero-drift span:nth-child(7n) { --sway: -21px; }
+  .hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+  .hero-drift span:nth-child(4n) { --petal-color: rgb(252 240 245 / .84); --petal-tilt: -7deg; border-radius: 48% 52% 40% 60% / 68% 60% 14% 18%; }
+  .hero-drift span:nth-child(4n+2) { --petal-color: rgb(243 214 230 / .80); }
+  .hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .82); --petal-tilt: 6deg; border-radius: 66% 34% 62% 38% / 70% 54% 10% 20%; }
+  .hero-drift span:nth-child(5n) { width: 20px; height: 32px; --petal-tilt: 4deg; border-radius: 58% 42% 50% 50% / 76% 58% 12% 16%; }
+  .hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+  .hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 9px; height: 15px; }
+
+  @keyframes hero-drift {
+    0% { opacity: 0; transform: translate3d(0, 0, 0); }
+    10% { opacity: var(--petal-opacity, .42); }
+    12.5% { transform: translate3d(var(--path-125), 15.625dvh, 0); }
+    50% { transform: translate3d(var(--path-500), 62.5dvh, 0); }
+    80% { opacity: var(--petal-opacity, .42); }
+    100% { opacity: 0; transform: translate3d(calc(var(--drift) + 240px), 125dvh, 0); }
+  }
+  @keyframes hero-petal-speed { 0%,100%{translate:0 0;} 17%{translate:0 calc(0px - var(--speed-swing,0px));} 41%{translate:0 calc(var(--speed-swing,0px)/2);} 68%{translate:0 calc(0px - var(--speed-swing,0px)/2);} 87%{translate:0 var(--speed-swing,0px);} }
+  @keyframes hero-petal-spin { 0%{transform:rotate(0deg);} 13%{transform:rotate(32deg);} 27%{transform:rotate(101deg);} 52%{transform:rotate(170deg);} 74%{transform:rotate(260deg);} 100%{transform:rotate(360deg);} }
+  @keyframes hero-petal-sway { 0%,100%{translate:0 0;scale:.9 1;} 18%{translate:var(--sway) 0;scale:.55 1;} 39%{translate:calc(0px - var(--sway)) 0;scale:1 1;} 61%{translate:calc(var(--sway)/2) 0;scale:.35 1;} 84%{translate:calc(0px - var(--sway)/2) 0;scale:.82 1;} }
+
+  /* ============ harness-only layout ============ */
+  .hero { position: relative; height: 300px; overflow: hidden; }
+  .hero.bright { background: url("../assets/backgrounds/home-03.jpg") center/cover; }
+  .hero.dark { background: url("../assets/backgrounds/home-06.jpg") center/cover; }
+  .hero .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(4 8 12 / .28), transparent 40%, rgb(4 8 12 / .5)); }
+  .gal { display: flex; align-items: center; justify-content: space-around; padding: 14px 10px 22px; background: linear-gradient(90deg,#e7dcc8 0 50%,#17232d 50% 100%); }
+  .gal .cell { position: relative; }
+  .gal .cell > div { width: 13px; height: 21px; border-radius: 62% 38% 58% 42% / 74% 56% 12% 16%; }
+  .gal.big .cell > div { width: 52px; height: 84px; }
+  .gal.big .cell > div:nth-child(1) { border-radius: 62% 38% 58% 42% / 74% 56% 12% 16%; }
+  .gal .cap { position: absolute; top: calc(100% + 6px); width: 100%; text-align: center; font: 10px system-ui; color: #aaa; }
+</style>
+</head>
+<body>
+<h2>animated · bright photo</h2>
+<div class="hero bright"><div class="shade"></div><div class="hero-drift" id="h1"></div></div>
+<h2>animated · dark photo</h2>
+<div class="hero dark"><div class="shade"></div><div class="hero-drift" id="h2"></div></div>
+<h2>1x static over split bg</h2>
+<div class="gal" id="g1"></div>
+<h2>4x static over split bg</h2>
+<div class="gal big" id="g2"></div>
+<script>
+  const MAT = `linear-gradient(122deg, rgb(255 255 255 / .34) 0%, rgb(255 255 255 / .04) 10%, rgb(255 255 255 / 0) 26%),
+    radial-gradient(84% 64% at 58% 32%, rgb(242 158 188 / .34), transparent 74%),
+    radial-gradient(132% 86% at 46% 104%, rgb(146 40 78 / .46), rgb(146 40 78 / 0) 58%),
+    linear-gradient(168deg, color-mix(in oklab, var(--c) 30%, #e9efff) 0%, var(--c) 32%, color-mix(in oklab, var(--c) 82%, #ec86a9) 68%, color-mix(in oklab, var(--c) 48%, #9c2f56) 100%)`;
+  const SH = 'inset .4px .5px .7px rgb(255 255 255 / .55), inset -1.1px -.8px 2px rgb(104 22 50 / .26), inset 0 -1.6px 2.4px rgb(146 40 78 / .18)';
+
+  // two animated heroes, 36 spans each with real inline vars
+  const vars = [];
+  for (let i = 0; i < 36; i++) {
+    const dur = (10 + (i % 7) * 0.7).toFixed(1);
+    vars.push({ x: (1 + i * 2.77).toFixed(1), dur, delay: (-(1 + i * 1.3)).toFixed(1), drift: ((i * 37) % 90 - 45) });
+  }
+  for (const id of ['h1', 'h2']) {
+    const layer = document.getElementById(id);
+    for (const v of vars) {
+      const s = document.createElement('span');
+      s.style.cssText = `--x:${v.x}%;--duration:${v.dur}s;--delay:${v.delay}s;--drift:${v.drift}px;`;
+      layer.appendChild(s);
+    }
+  }
+  // minimal clock (freeze-free): set path params + opacity like petal-motion.js
+  const layerSpans = [...document.querySelectorAll('.hero-drift span')];
+  layerSpans.forEach((p, i) => {
+    const op = 0.30 + ((i * 7) % 9) * 0.05;
+    p.style.setProperty('--petal-opacity', op.toFixed(2));
+    const endX = (i * 37 % 90 - 45) + 240;
+    for (const pr of [.125,.25,.375,.5,.625,.75,.875]) p.style.setProperty('--path-' + Math.round(pr*1000), (endX*pr).toFixed(0) + 'px');
+    p.style.setProperty('--spin-duration', (9000 + (i*1511)%6500) + 'ms');
+    p.style.setProperty('--spin-delay', (-(i*1637)) + 'ms');
+    p.style.setProperty('--sway-duration', (19000 + (i*2531)%14000) + 'ms');
+    p.style.setProperty('--sway-delay', (-(i*3187)) + 'ms');
+    p.style.setProperty('--speed-duration', (21000 + (i*2677)%19000) + 'ms');
+    p.style.setProperty('--speed-delay', (-(i*2741)) + 'ms');
+    p.style.setProperty('--fall-delay', (-(i * 900)) + 'ms');
+  });
+
+  // static galleries
+  function fill(host, big) {
+    host.innerHTML = '';
+    const colors = ['rgb(252 240 245 / .84)','rgb(243 214 230 / .80)','rgb(250 214 229 / .82)','rgb(250 238 244 / .82)'];
+    const tilts = ['0deg','-7deg','6deg','4deg'];
+    for (let i = 0; i < 12; i++) {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      const d = document.createElement('div');
+      d.style.setProperty('--c', colors[i % 4]);
+      d.style.background = MAT;
+      d.style.boxShadow = SH;
+      d.style.transform = 'rotate(' + tilts[i % 4] + ')';
+      d.style.filter = 'drop-shadow(0 1px 1.3px rgb(64 20 40 / .34))';
+      const c = document.createElement('div'); c.className = 'cap';
+      c.textContent = big ? '' : (13 + (i % 3) * 3) + 'px';
+      cell.append(d, c); host.appendChild(cell);
+    }
+  }
+  fill(document.getElementById('g1'), false);
+  fill(document.getElementById('g2'), true);
+</script>
+</body>
+</html>

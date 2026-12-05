@@ -1,6 +1,9 @@
 # 项目说明与工作约定
 
-- 主页相关的本地资料、清单和试听文件集中归档在 `C:\Users\Nanfeng\Desktop\建立主页`。
+- 主页相关的本地资料、清单和试听文件集中归档在 `C:\Users\Nanfeng\Desktop\建立主页`。其中的 `ncm2mp3.py` 用来把网易云 `.ncm` 转成 mp3，属于本地工具，不随站点发布。
+- 改完四页共用的脚本或样式后，**必须同步升四页的 `?v=` 版本号**，否则浏览器会继续用缓存。版本号按 `YYYYMMDD-短描述` 命名。
+- 给「关于我」歌单新增可点条目：歌名加 `data-song="曲库里的准确歌名"`，歌手或曲风加 `data-artist="歌手名"`（多个名字用顿号分隔）。歌名和歌手是同一个响应单位，标记加在整条 `.hover-group` 上。点击逻辑在 `music-links.js`，曲库查询接口是 `window.personalHomeMusic`。
+- 内容面板用「液态玻璃」做法：靠斜向渐变、内描边高光和投影做出玻璃感，**不要用 `backdrop-filter`** —— 会随页面滚动重采样，导致固定顶栏在滚动时闪烁。顶栏、音乐面板、对话框背景这些固定层不受影响，仍可使用模糊。
 - 这是无需构建步骤的静态个人网站。入口为 `index.html`，其余页面为 `about.html`、`learning.html`、`travel.html`。共用样式在 `style.css`，背景动效样式在 `home.css`，四页轮播在 `hero-carousel.js`，首页角色交互在 `home.js`。
 - `theme.js` 管理全站深浅色：首次跟随系统，手动选择仅保留在当前浏览器会话，不跨会话长期保存。
 - `music-player.js` 管理四页共用的导航栏播放器，支持 300 毫秒淡入淡出、上/下首、进度定位、音量和三种播放模式。曲目在 `music-playlist.js`，选曲规则在 `music-queue.js`。音频按歌曲分文件夹存放，`assets/music/<歌曲名>/` 内含 MP3 和 cover.jpg，无封面时使用音乐图标。音量和播放模式用 sessionStorage 持久化。

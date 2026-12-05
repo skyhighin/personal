@@ -22,6 +22,8 @@ macOS 或 Linux 如果安装的是 `python3`，把命令开头的 `python` 换�
 | 全站样式、导航和窄屏布局 | `style.css`；首页布局和共用壁纸动画还涉及 `home.css` |
 | 背景、角色、花瓣 | `hero-carousel.js` 管理四页共用的轮播，`home.js` 管理首页角色，`petal-motion.js` 管理花瓣。图片在 `assets/backgrounds/` 和 `assets/characters/` |
 | 音乐播放器 | `music-playlist.js` 维护曲目，`music-queue.js` 负责切歌、随机历史和循环，`music-player.js` 负责界面和音频。每首歌的 MP3 和可选的 `cover.jpg` 放在 `assets/music/<歌曲名>/` |
+| 歌单点播 | 「关于我」页面歌单里可点播的条目写在 `about.html`：歌名加 `data-song="曲库里的准确歌名"`，歌手或曲风加 `data-artist="歌手名"`（多个名字用顿号分隔，例如 R&B）。点击逻辑在 `music-links.js` |
+| 新增曲目 | 用 `ncm2mp3.py` 把网易云 `.ncm` 转成 mp3，放进 `assets/music/<歌名>/`，再按既有格式加进 `music-playlist.js`。脚本在桌面「建立主页」目录，不随站点发布 |
 | 足迹地图、相册、批注 | `travel.js`、`photo-data.js`、`assets/maps/`、`assets/photos/`；照片按数据文件中的顺序展示 |
 | 学习页图表和阅读进度 | `learning.html`、`learning-chart.js`、`reading-progress.js` |
 | 本地字体 | `fonts.css`、`assets/fonts/`；新增字形需要更新分片时使用 `tools/update-fonts.py` |

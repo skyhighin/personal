@@ -1,0 +1,1181 @@
+[
+ {
+  "label": "audit:typography",
+  "phase": "Audit",
+  "result": {
+   "dimension": "排版与视觉层级",
+   "observations": [
+    "基础字号与行高对中文正文友好：body 16px / line-height 1.8（style.css:64），注释类文字统一走 --muted 弱化色，阅读负担低。",
+    "数字处用了 font-variant-numeric: tabular-nums（style.css:219、359），课程成绩、GPA、时间对齐规整，值得保留。",
+    "响应式字号用 clamp() 控制（h1 style.css:230、hero 标题 style.css:479、首页 h2 home.css:191），宽窄屏过渡顺滑。",
+    "正文标题统一使用 --link 蓝色作为层级标识（style.css:400-402），四页视觉语言一致。",
+    "页脚、阅读进度环等辅助元素字号收敛为 14px/12px/10px 小步梯度（style.css:246、358），没有跳变。"
+   ],
+   "findings": [
+    {
+     "id": "heading-scale-ladder",
+     "title": "h2 与 h3 字号仅差 2px 且字重倒挂，节/小节层级分不清",
+     "severity": "high",
+     "evidence": "style.css:234 h2 { font-size:18px; font-weight:500 }；style.css:322 h3 { font-size:16px; font-weight:600 }。h2 比 h3 只大 2px，而 h3 字重反而更重（600>500），所以视觉上小节标题比它所属的节标题更“重”。",
+     "why": "读者主要靠蓝色和字重判断层级，字号阶梯（18→16）几乎不可感，同一屏里的“节标题”和“小节标题”容易混淆，层级实际被颜色而非字号承担。",
+     "fix": "在 style.css 中拉开阶梯并统一字重方向，例如 h2 设 22px/600、h3 设 17px/600（节标题更大更重），或明确让 h2 用 --link+700、h3 用 --text+600 来区分。"
+    },
+    {
+     "id": "sibling-heading-mismatch",
+     "title": "学习页同级小节标题“GPA”与“大学英语四、六级成绩”字号字重不一致",
+     "severity": "medium",
+     "evidence": "learning.html:68 的 <h3 id=\"gpa-title\"> 被 style.css:369 设为 font-size:18px，且列入 style.css:403-404 的 font-weight:700 列表；learning.html:73 的 <h3 class=\"exam-heading\"> 只在 style.css:401 获得蓝色，未进入 700 列表，故保持基础 h3 的 16px/600。两者都是“成绩”区内的小节。",
+     "why": "同为节内小节，一个 18px/700、一个 16px/600，读者会误以为它们在层级上不同级，破坏该页的标题阶梯。",
+     "fix": "让 .exam-heading 与 #gpa-title 同级：要么把 .exam-heading 加入 style.css:403 的 700 列表并统一 font-size，要么把 #gpa-title 的 18px/700 下放到与 .exam-heading 相同的档位。"
+    },
+    {
+     "id": "heading-line-height-inherit",
+     "title": "h2/h3 未设 line-height，继承 body 的 1.8，换行标题行距过松",
+     "severity": "high",
+     "evidence": "style.css:64 body 设 line-height:1.8；style.css:234 (h2) 与 style.css:322 (h3) 均未设 line-height，编辑后的 <h1 id=\"about-title\">…</h1> 只有 h1 规则里的 1.5（style.css:230）。学习页论文中文长标题 h3（learning.html:79）会折行，按 1.8 计算行盒偏大。",
+     "why": "正文 1.8 适合中文长段落，但套到标题上会让多行标题显得松散、两块标题间距忽大忽小；对比 hero 标题在窄屏已单独设 line-height:1.2（style.css:528），全站标题行高缺乏统一策略。",
+     "fix": "在 style.css 给 h1/h2/h3 显式设 line-height:1.3–1.4（h1 可 1.4、h2/h3 1.35），避免继承正文 1.8。"
+    },
+    {
+     "id": "table-row-too-airy",
+     "title": "成绩表单元格行高约 49px，数据表过于松散",
+     "severity": "medium",
+     "evidence": "style.css:361 .grade-table th, .grade-table td { padding:10px 12px }，且未设 line-height，继承 style.css:64 的 1.8；16px×1.8+20px(上下 padding)≈48.8px。学习页单个学期表常有 9–11 行（learning.html:58-66）。",
+     "why": "数据表应紧凑以便纵向扫读，约 49px 的行高让学期成绩表被拉得很长，削弱“表格=数据”的观感，也让首屏能看到的行数变少。",
+     "fix": "在 style.css:359-366 给 .grade-table 设 line-height:1.4–1.5（或对 th/td 设 line-height:1.45），必要时把 padding 收到 8px 10px。"
+    },
+    {
+     "id": "body-measure-too-wide",
+     "title": "正文列宽约 928px、无 max-width，长句（尤其中英文混排）每行超过 120 字符",
+     "severity": "medium",
+     "evidence": "style.css:68 main:not(.home-main){ width:min(100% - 64px,1000px) }，配 .about-page 的 padding clamp(20px,3vw,36px)（style.css:250）后文本列约 928px；learning.html:80 的英文段落 <p lang=\"en\">…</p> 无 max-width，按 16px 拉丁字宽单行可达 120+ 字符。全站仅 #photo-caption 设了 max-width:68ch（style.css:316）。",
+     "why": "过长的测量长度会让读者换行时丢失行首，中英混排的英文句尤其难读；说明站点已意识到测度问题（caption 用了 68ch）却未推广到正文。",
+     "fix": "给正文段落一个上限，例如在 style.css 为 .profile-section p、.about-intro、.record 文本列设 max-width:65ch（约 46em），或把 main:not(.home-main) 上限从 1000px 降到适配阅读的宽度。"
+    },
+    {
+     "id": "spacing-scale-adhoc",
+     "title": "间距值散落在 2px 级步长上，缺统一的间距比例",
+     "severity": "medium",
+     "evidence": "同一份样式里出现 6/8/10/12/14/16/18/20/22/24/26/28/32/40/48/54/76/86/96 等值：style.css:226 .intro padding-block:86px 76px、233 .note padding-block:26px 48px、236 .recent padding-block:28px、249 .about-page padding-block:54px 40px、253 .profile-section padding-block:28px、255 .record margin-block:22px、328 .music-entry padding:16px 10px、335 .grade-group margin-block:28px、339 padding:14px 16px、350 padding:10px 12px、397 .thesis-details padding-block:8px、368 .exam-heading margin-top:40px；home.css:170 .home-lower padding:96px 0 40px。",
+     "why": "没有一套间距刻度，区块间留白靠逐个手填，节与节、列表项之间的疏密不统一，且难以整体加宽/收紧；读者会感到节奏忽紧忽松。",
+     "fix": "在 :root 定义一组间距变量（如 --space-2/3/4/5/6/8 = 8/12/16/24/32/48px），把上述 padding/margin 归并到最近档位，用变量替换硬编码值。"
+    },
+    {
+     "id": "label-list-inconsistent",
+     "title": "同类“标签+内容”列表用了三套列宽与间距，且论文详情未随窄屏折叠",
+     "severity": "low",
+     "evidence": "style.css:255 .record{ grid-template-columns:180px 1fr; gap:24px; margin-block:22px }；style.css:324 .honors li{ grid-template-columns:180px 1fr; gap:24px; padding-block:10px }；style.css:397 .thesis-details div{ grid-template-columns:110px 1fr; gap:16px; padding-block:8px }。窄屏媒体查询 style.css:408-415 只把 .record/.honors li 改成 1fr，未包含 .thesis-details。",
+     "why": "教育经历、荣誉、论文详情是同一种视觉结构，列宽 180/180/110、间距 22/10/8 却各写一套，正文左边缘对不齐；论文详情在手机上仍保留 110px 左列，窄屏观感不一致。",
+     "fix": "把三处的标签列宽与间距抽成变量统一（如 --label-col / --label-gap），并在 style.css:413 的窄屏规则里一并把 .thesis-details div 也改成 grid-template-columns:1fr。"
+    },
+    {
+     "id": "home-vs-subpage-heading-weight",
+     "title": "首页节标题与子页节标题字重不一致（500 vs 700）",
+     "severity": "low",
+     "evidence": "home.css:191 .home-section-heading h2 只设 font-size，字重沿用基础 h2 的 500（style.css:234）；子页 #grades-title 等进入 style.css:403-404 的 font-weight:700 列表。",
+     "why": "同为“节标题”这一层级，首页偏细、子页偏粗，跨页切换时同一角色的标题观感不同，弱化了全站层级的一致性。",
+     "fix": "明确一个统一的节标题字重（如都取 600）并同时写入 home.css:191 与 style.css:403-404，或反过来把子页节标题降到与首页一致。"
+    },
+    {
+     "id": "about-double-h1",
+     "title": "关于我页有两个 h1，学习/足迹页正文却从 h2 起，页面结构不一致",
+     "severity": "low",
+     "evidence": "about.html:48 hero 内 <h1>关于我</h1>，about.html:52 正文又 <h1 id=\"about-title\">南风</h1>，即两个 h1；learning.html:50 hero 用 h1、learning.html:54 正文用 <h2 id=\"grades-title\">；travel.html:50 h1、travel.html:53 <h2 id=\"travel-title\">。",
+     "why": "四页正文层级策略不统一：关于我页正文首标题是 h1，其余页是 h2；这会影响字号阶梯的一致性与浅色/深色下的观感，也让辅助技术读到的标题层级与其他页不同。",
+     "fix": "统一正文首标题级别：把 about.html:52 的 #about-title 改为 h2（hero 保留 h1），或将三页正文首标题都提为 h1 并把 hero 标题降级，二者取其一。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "audit:interaction",
+  "phase": "Audit",
+  "result": {
+   "dimension": "交互设计与反馈",
+   "observations": [
+    "全站已建立基本一致的悬停反馈体系：正文短语（interaction.js 生成的 .hover-phrase）、首页卡片、相册缩略图、城市快捷按钮、GPA 图点、折叠栏、阅读进度环都使用 0.15s 过渡与 5% 缩放，深浅色与减少动画偏好均有覆盖，整体观感统一。",
+    "音乐播放器的状态反馈较完整：data-state 驱动按钮斜线/封面临停/进度条禁用，播放模式三态图标切换，进度与音量滑块带 output，且 toggle 的 aria-label/title/aria-pressed 随状态更新（music-player.js:170-180、161-167）。",
+    "键盘可达性覆盖到位：角色按钮可用 Tab 聚焦并用 Enter/空格选图（index.html:88 + home.js:12），城市 pin 有 role=button/tabindex 与 Enter/空格处理（travel.js:143、157-161），GPA 图点有 tabindex 与 aria-label（learning-chart.js:32-43），折叠栏用原生 details 并带 focus-visible 描边（style.css:348）。",
+    "大图查看器交互较完整且带光标提示：滚轮缩放、放大后可拖拽、Esc/方向键切图，并且用 :focus-visible 给相册缩略图与按钮统一 5% 反馈（style.css:273-277、307-313、348-356）。",
+    "站内 SPA 导航会保留播放器/花瓣节点并恢复学习页折叠状态与滚动位置，交互连续性处理得好（site-navigation.js:96-135）。"
+   ],
+   "findings": [
+    {
+     "id": "hero-char-hover-float",
+     "title": "首页角色悬停上浮 6px 且放大到 8%，违反\"不上浮\"约定并与全站 5% 体系不一致",
+     "severity": "high",
+     "evidence": "home.css:146 `.hero-char:hover { transform: translateY(-6px) scale(1.08); ... }`；对照 home.css:208 卡片只用 `transform: scale(1.05)`，style.css:4 `--text-hover-scale: 1.05`",
+     "why": "作者明确偏好\"不做上浮/升起\"的悬停效果，首页卡片也已改为只放大不上浮；角色项仍上浮 6px 且放大到 8%，是全站唯一同时\"上浮+超幅度缩放\"的悬停，视觉语言不统一。",
+     "fix": "改 home.css:146 为纯缩放，如 `transform: scale(var(--text-hover-scale));`（保留或减弱 filter 投影），去掉 translateY；如需突出可只加深投影，不做位移。"
+    },
+    {
+     "id": "hero-char-no-selected-state",
+     "title": "首页角色栏缺少\"当前背景\"选中态，点角色切图后看不出哪一项对应当前壁纸",
+     "severity": "medium",
+     "evidence": "home.js:12-15 点击只调用 `carousel.select(...)`，未给任何角色添加选中类；home.css 中 .hero-char 仅有 :hover、.dragging、.is-detached（home.css:146-149），无 .is-active",
+     "why": "背景初始是随机选中的，用户点击某角色后既没有高亮、也没有\"已停止自动轮播\"的提示，无法判断当前是哪张图、对应哪个角色，反馈缺失。",
+     "fix": "在 home.js 的点击处理里给 `char` 加 `.is-active` 并从其他角色移除；随机按钮恢复轮播时清除。home.css 为 `.hero-char.is-active` 增加一个温和的静态高亮（如底部圆点/描边），不使用上浮。"
+    },
+    {
+     "id": "hero-char-drag-undiscoverable",
+     "title": "角色拖拽只靠鼠标 grab 光标提示，触屏与键盘用户无法发现，且按钮语义是\"切换背景\"",
+     "severity": "medium",
+     "evidence": "home.css:144 `.hero-char:not(:disabled) { cursor: grab; }`；home.js:16-27、29-57 为拖拽逻辑；index.html:88 aria-label 仅为\"切换到背景1\"，未提及可拖动",
+     "why": "拖拽是首页的主要玩法之一，但触屏没有光标提示、辅助技术也完全不知道角色可拖动，导致该交互对手机用户和读屏用户实际不可用。",
+     "fix": "在角色区加一行简短可发现的提示文案，或在首次进入时给一次轻提示；把可拖动能力写入角色按钮的 aria-label/说明。若无法为拖拽提供键盘替代，至少让能力被明确标注。"
+    },
+    {
+     "id": "map-zoom-hidden",
+     "title": "足迹地图只能用 Ctrl+滚轮缩放，页面无任何文字提示，几乎无法发现",
+     "severity": "medium",
+     "evidence": "travel.js:69-70 `map.addEventListener('wheel', event => { if (!event.ctrlKey) return; ...})`；travel.html:53 页面上仅有\"点一个城市，翻开那里的相册\"",
+     "why": "缩放交互完全隐藏；相对地，大图查看器的缩放能力还写进了 photo-stage 的 aria-label（travel.html:55），地图却没有任何可见或可访问的提示，用户基本不会知道能缩放。",
+     "fix": "在地图附近加一行可见提示（如\"按住 Ctrl 滚动可放大/缩小地图\"），或提供 +/− 缩放按钮作为可见入口；同时把该能力写入地图容器 aria-label。"
+    },
+    {
+     "id": "music-status-hidden",
+     "title": "播放器的加载/失败/暂停等状态文字藏在悬停才展开的面板里，面板关闭时用户看不到反馈",
+     "severity": "medium",
+     "evidence": "music-player.js:236、245、256 由 setState 写入 .music-status；.music-status 位于 .music-popover 内，style.css:189 默认 `opacity:0; visibility:hidden; pointer-events:none`",
+     "why": "点击播放若遇到缓冲或\"播放失败，请再试一次\"，画面没有明显变化，用户会以为点击无效；role=status 只对读屏用户生效，视觉上无反馈。",
+     "fix": "让圆形音乐按钮本身反映状态：`data-state=\"error\"` 时加红色描边或角标、loading 时加轻微动效；或在出错时自动展开面板并把 status 提升为可被看到的提示。"
+    },
+    {
+     "id": "music-toggle-ambiguous-touch",
+     "title": "触屏端点圆形音乐图标会同时开始播放并展开面板，只想查看控件则会误触播放",
+     "severity": "low",
+     "evidence": "music-player.js:282 `toggle.addEventListener('click', togglePlayback)`；music-player.js:371-373 触摸 pointerdown 添加 `is-open`；style.css:191 `:focus-within` 同样会展开面板",
+     "why": "在没有 hover 的设备上，唯一的\"打开控制面板\"入口同时是\"播放/暂停\"按钮，一个点击承担两种含义，首次使用易误触。",
+     "fix": "移动端让图标单击只展开/收起面板，播放交由面板内的播放键；或在按钮上区分两种行为（如长按展开）。"
+    },
+    {
+     "id": "spa-no-loading-feedback",
+     "title": "站内切换页面期间没有任何加载/进行中反馈，网络慢时点击导航像没反应",
+     "severity": "low",
+     "evidence": "site-navigation.js:70-146 navigate() 异步 fetch 并替换内容，期间不设置 aria-busy、无任何可见提示，也不在视觉上禁用重复点击（仅 pendingNavigation?.abort()，site-navigation.js:71）",
+     "why": "虽然本地加载很快，但在慢连接或部署环境点击导航后画面短暂无变化，用户会重复点击并产生困惑。",
+     "fix": "切换期间给导航或 main 加一个进行中状态（如 header 顶部细进度条或 aria-busy=\"true\"），完成或失败（catch，site-navigation.js:137）后清除。"
+    },
+    {
+     "id": "photo-viewer-no-close",
+     "title": "大图查看弹窗只有\"返回相册\"，没有独立\"关闭\"按钮，离开照片查看只能靠 Esc 或点弹窗外空白",
+     "severity": "low",
+     "evidence": "travel.html:55 #photo-viewer 工具栏只有 #back-album 与 #photo-count；相册弹窗则有专门的 #close-album（travel.html:54）",
+     "why": "弹窗层级是\"相册→大图\"两层，触屏用户不知道可点弹窗外的空白关闭，容易困在层级里；两个弹窗的关闭入口不一致。",
+     "fix": "在大图工具栏右上角也加一个\"关闭\"按钮（与相册弹窗一致），点击关闭整个查看；触屏下尤其重要。"
+    },
+    {
+     "id": "no-active-press-state",
+     "title": "全站按钮缺少 :active 按压反馈，触屏上没有 hover，点按瞬间无视觉变化",
+     "severity": "low",
+     "evidence": "style.css 全局无任何 `:active` 选择器；播放器传输键只有 `:hover{transform:scale(1.06)}`（style.css:207），城市快捷/相册/进度环同理（style.css:599-609、355）",
+     "why": "在触屏或以鼠标按下时，按钮没有\"被按下\"的即时反馈，操作感偏轻、缺乏确认感。",
+     "fix": "为常用按钮补 `:active { transform: scale(.97); }` 之类的按压态（播放器传输键、城市快捷按钮、相册缩略图、阅读进度环、折叠栏），并在减少动画偏好下保留或降级为变色。"
+    },
+    {
+     "id": "gpa-focus-weak",
+     "title": "GPA 图点键盘聚焦时移除了 outline，焦点只能靠虚线与变色判断，反馈偏弱",
+     "severity": "low",
+     "evidence": "style.css:387 `.gpa-chart svg .gpa-point:focus-visible { outline: none; }`，焦点可见性仅依赖 style.css:390-395 的引导线透明度与文字变色",
+     "why": "对键盘用户而言，当前聚焦的图点与相邻点差异不够醒目，尤其在低对比或缩小视图下不易辨认。",
+     "fix": "为聚焦点补一个明确的焦点指示，例如给 `.gpa-point-dot` 增加更粗的描边或高对比外圈，或在保留引导线的基础上恢复一个不那么突兀的焦点环。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "audit:responsive",
+  "phase": "Audit",
+  "result": {
+   "dimension": "响应式与移动端",
+   "observations": [
+    "断点体系是刻意的两层：布局用 760px / 560px（style.css:494、548，home.css:223、234），花瓣密度另用 1199 / 899 / 599（home.css:72-82），不在同一维度，不算冲突。",
+    "两行导航通过 theme.js:4、8 的 matchMedia('(max-width:560px)') 设置 data-header-layout='stacked'，并有 :root:not([data-header-layout]) 的纯 CSS 降级（style.css:550），切换带 180ms 交叉淡化。",
+    "窄屏横向溢出主要内容都已包在滚动区：GPA 图 .gpa-chart min-width:560px 放在 .table-scroll（learning.html:70），四六级表 .exam-table min-width:650px 放在 .table-scroll（learning.html:74），二者都带 role=region tabindex=0 与 aria-label，键盘可滚动。",
+    "首页角色栏在窄屏用 clamp(26px,10vw,56px) 缩放（home.css:226），按 8 张角色图实际宽高比估算，375px 下整排约 328px、320px 下约 285px，均小于视口，未溢出。",
+    "表格 .grade-table 用 table-layout:fixed + 首列 62% + overflow-wrap:anywhere（style.css:364-366），长课程名在手机上可换行，不产生横向溢出。",
+    "音乐弹层宽度 min(292px, calc(100vw - 2*gutter - 20px)) 并定位补偿右侧控件宽度（style.css:189），在 320px 视口实测范围内仍落在视口内，且 ≤760px 时给卡片加了 max-height:calc(100svh-72px) + 内部滚动（style.css:514）。",
+    "hover-preview 调节面板是仅在 ?hover-preview=1 时出现的开发工具（hover-preview.css:1），并用了 width:min(14rem, calc(100%-92px)) + safe-area，与阅读进度环错开，不影响正式页面。"
+   ],
+   "findings": [
+    {
+     "id": "map-scroll-no-keyboard",
+     "title": "足迹页地图在手机上横向溢出，但滚动区无焦点/无提示，键盘与触屏可用性不一致",
+     "severity": "medium",
+     "evidence": "style.css:260 `.map-scroll { overflow-x: auto }`；style.css:261 `#china-map-host { width: min(100%, 850px); min-width: 650px }`；travel.html:53 `...<div class=\"map-scroll\"><div id=\"china-map-host\" aria-live=\"polite\" aria-busy=\"true\">...`（无 tabindex、无 role、无 aria-label）。对照 style.css:370 `.table-scroll` 与 learning.html:70、74 的 `role=\"region\" tabindex=\"0\" aria-label=\"...可横向滚动\"`。",
+     "why": "在 375px 手机上内容区约 317px，地图被强制为 650px 宽，必须横向滚动才能看到省份与城市；键盘用户无法聚焦并滚动该区域，视线用户也没有任何滚动提示，只有触屏滑动可用。与全站表格滚动区已提供的可访问滚动体验不一致。",
+     "fix": "在 travel.html:53 给 `<div class=\"map-scroll\">` 加上 `role=\"region\" tabindex=\"0\" aria-label=\"足迹地图，可横向滚动\"`，与 .table-scroll 保持一致；或在 style.css 的 `@media (max-width:760px)` 中把 `#china-map-host` / `.china-map` 的 `min-width` 降到约 560px。"
+    },
+    {
+     "id": "touch-targets-small",
+     "title": "移动端多个可点控件小于 44px 触控目标",
+     "severity": "low",
+     "evidence": "style.css:206 `.music-transport button { width:34px; height:34px }`；style.css:74 `--header-control-size: 38px` 与 style.css:160 的 `.theme-toggle/.music-toggle` 38px（仅 ≤560px 时才变 40px，style.css:533）；style.css:280 `.city-shortcuts button, dialog button { padding: 6px 16px }`（实际高度约 33px）。",
+     "why": "这些是手机端最常用的控件（播放器上/下首与模式、主题/音乐开关、城市与相册按钮），34–38px 低于 44px 的常见触控建议，窄屏点按容易误触或点不中。",
+     "fix": "在 style.css 的 `@media (max-width:760px)` 中把 `.music-transport button`、`.music-mode` 提升到 ≥44px，并给 `.city-shortcuts button, dialog button` 增加 `min-height:44px`。"
+    },
+    {
+     "id": "stacked-nav-overflow-edge",
+     "title": "两行导航在 ≤330px 时四个链接会横向溢出，但滚动条被隐藏",
+     "severity": "low",
+     "evidence": "style.css:541-546 `:root[data-header-layout=\"stacked\"] .site-header nav a { flex: 1 0 auto; min-height: 40px; padding-inline: clamp(3px, calc(2vw - 2px), 8px) }`（flex-shrink:0，不收缩）；style.css:511-512 `@media (max-width:760px)` 内 `.site-header nav { overflow-x: auto; scrollbar-width: none }` 与 `.site-header nav::-webkit-scrollbar { display: none }`。",
+     "why": "在 320px 视口下 4 个链接（icon 15px + 文字 + 内边距）合计约 286px，接近/超过导航可用宽度，因 flex-shrink:0 只能横向溢出，而滚动条又被隐藏，用户看不出还有「足迹」等项被截，遮挡内容。",
+     "fix": "在 stacked 规则中允许收缩：`nav a { flex: 1 1 auto; min-width: 0 }` 并配合 `padding-inline: clamp(2px, 1.5vw, 6px)`；或增加 `@media (max-width:360px)` 单独收紧图标/内边距。"
+    },
+    {
+     "id": "aboutpage-padding-specificity-dead",
+     "title": "680px 断点里的 .about-page 顶部内边距规则被更高优先级覆盖，实际不生效",
+     "severity": "low",
+     "evidence": "style.css:412 `@media (max-width:680px){ .about-page { padding-top: 36px } }`（特异性 0,1,0）；被 style.css:250 与 style.css:517（760px 块内）的 `body:not([data-page=\"home\"]) .about-page { padding: ... }`（特异性 0,2,1，且用 padding 简写覆盖 padding-top）压过。about.html/learning.html/travel.html 的 `<main>` 都是 `<body data-page!=\"home\">`。",
+     "why": "该响应式规则是死代码，窄屏子页顶部间距没有按预期变为 36px，而是沿用 760px 块的 22px，作者以为的小屏留白调整不会出现。",
+     "fix": "把选择器改为 `body:not([data-page=\"home\"]) .about-page { padding-top: 36px }`，或将该行并入 style.css:517 的 760px 块并与之同级特异性。"
+    },
+    {
+     "id": "thesis-details-not-collapsing",
+     "title": "毕业论文信息表两列在窄屏不折叠，与其它两列网格处理不一致",
+     "severity": "low",
+     "evidence": "style.css:397 `.thesis-details div { display: grid; grid-template-columns: 110px 1fr; gap: 16px }` 在任何断点都未改写；而同类两列的 `.record`（style.css:255）与 `.honors li`（style.css:324）会在 style.css:413 `@media (max-width:680px)` 折叠为 `grid-template-columns: 1fr`。",
+     "why": "在 ≤560px 子页内容宽度约 317px 时，标签固定占 110px（约 35%），正文列被压到很窄；其它两列内容已折叠，此处保持原样会让小屏视觉密度不一致。",
+     "fix": "在 style.css 的 `@media (max-width:680px)`（或 560px）块中补一条 `.thesis-details div { grid-template-columns: 1fr; gap: 2px }`。"
+    },
+    {
+     "id": "dead-legacy-responsive-rules",
+     "title": "680px 断点与基础层中残留无对应元素的旧首页响应式规则",
+     "severity": "low",
+     "evidence": "style.css:226 `.intro { ... }`、style.css:227 `.portrait { ... }` 与 style.css:409 `.intro`、style.css:410 `.portrait`、style.css:411 `.desktop-break`；对全部 HTML grep `class=\"intro\"` / `desktop-break` / `class=\"portrait\"` 均无匹配（四页均未使用）。",
+     "why": "这些规则来自旧版首页，现已无任何元素命中，属于响应式断点里的死代码，增加阅读与维护成本，也容易让人误以为存在对应布局。",
+     "fix": "删除 style.css:226-227 与 style.css:409-411 这几条 `.intro` / `.portrait` / `.desktop-break` 规则。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "audit:a11y",
+  "phase": "Audit",
+  "result": {
+   "dimension": "无障碍",
+   "observations": [
+    "相册与大图使用原生 <dialog> + showModal()，带 aria-labelledby/aria-label，天然获得焦点陷阱、Esc 关闭与关闭后焦点归还（about.html:130-131、travel.html:54-55）。",
+    "可横向滚动的表格用 role=region + tabindex=0 + aria-label 暴露给键盘（learning.html:70、learning.html:74 的 .table-scroll），做法正确。",
+    "地图城市标记用 role=button + tabindex=0 + aria-label，并监听 Enter/空格（travel.js:143、157-161），GPA 图每个点也有 tabindex=0 与 aria-label（learning-chart.js:33-35）。",
+    "装饰层处理得当：背景/花瓣/波浪/导航图标均 aria-hidden，头像 img alt=\"\"（index.html:23、30-35、41-43；assets/icons.svg 根节点 aria-hidden）。",
+    "导航当前页用 aria-current=\"page\"（site-navigation.js:119-122 动态维护），主题按钮有 aria-label/title（theme.js:28-30），照片 alt 由 caption 或城市名生成（travel.js:216、250）。",
+    "基础配色对比充足：两套主题正文 11–15:1、链接浅色 6.09:1 / 深色 9.62:1、深色 --muted 9.30:1，均高于 4.5:1。",
+    "prefers-reduced-motion 覆盖较广：音乐封面旋转仅在 no-preference 下播放（style.css:183），滚动平滑、首屏切换时长、花瓣旋转速度均有降级（home.css:238-244、petal-motion.js:45-46）。"
+   ],
+   "findings": [
+    {
+     "id": "nav-contrast-over-hero",
+     "title": "浅色主题下导航文字压在深色子页 hero 背景上对比不足",
+     "severity": "high",
+     "evidence": "style.css:84 (--header-link:#435361)、style.css:80 (--header-glass: rgb(244 248 251 / .58))、style.css:152 (nav a color)、style.css:140 (::after 玻璃底板)；hero-carousel.js:2-11 的 8 张随机背景。实测（含 hero 顶部遮罩 rgb(8 17 25/.34)）在 >760px 布局下：home-05 顶部带平均亮度 L≈28 时 3.2:1、home-03 L≈79 时 3.32:1、home-01 L≈135 时 3.96:1，均低于 4.5:1；≤760px 一体面板（72% 白）最差 4.28:1。",
+     "why": "导航是全站最重要的控件，子页每次刷新会随机选深色照片，浅色主题桌面用户会在无提示的情况下看到低对比、难辨认的导航项；纯文本导航项不满足 WCAG 1.4.3 的 4.5:1。",
+     "fix": "在 style.css 的浅色 .site-header 里加深 --header-link（如改为 #2b3a46）并/或提高底板不透明度（如把 rgb(244 248 251 / .58) 提到 .78 以上），或给 .site-header nav a 增加轻微深色 text-shadow；可对 .page-hero 存在时的 header 单独加强。"
+    },
+    {
+     "id": "province-name-contrast",
+     "title": "地图省名文字对比不足 4.5:1",
+     "severity": "medium",
+     "evidence": "style.css:16 (--province-name:#647d8c)、style.css:266 (.province-name fill)。在浅色主题下 #647d8c 压在省色块 #eef7fc（style.css:14）上实测对比 3.99:1，压在底图 #f8fcff（style.css:13）上约 4.1:1，字号仅 11px。",
+     "why": "11px 属正常小字，需要 4.5:1；省名承载地理信息，低视力用户难以辨认，且悬停放大才变清晰对键盘/触摸用户无效。",
+     "fix": "把浅色 --province-name 调深到约 #506873（对 #eef7fc 约 5.2:1），或把字号提到 12px 并同步加深颜色；深色主题 #b1cad7 已达标无需改。"
+    },
+    {
+     "id": "no-skip-link",
+     "title": "缺少跳到主内容的跳转链接",
+     "severity": "medium",
+     "evidence": "index.html:29-37（以及 about.html:25-33、learning.html:27-35、travel.html:27-35）header+nav 结构；全站未出现任何 \"跳到主内容/跳过导航\" 链接，站点用 JS 不重载页面地重复保留同一 header（site-navigation.js:29-31）。",
+     "why": "键盘与读屏用户在每页/每次站内切换后都必须逐个 Tab 过 4 个导航项和两个图标按钮才能进入正文，违反 WCAG 2.4.1 Bypass Blocks。",
+     "fix": "在 <body> 起始处、header 之前加一个指向 <main>（给 main 设 tabindex=\"-1\" 或加锚点 id）的 .visually-hidden 跳转链接，聚焦时可见；四个 HTML 模板同步添加。"
+    },
+    {
+     "id": "reduced-motion-waves",
+     "title": "波浪动画未纳入 prefers-reduced-motion 降级",
+     "severity": "medium",
+     "evidence": "home.css:86-88 (.hero-wave-back/middle/front 永久 animation: hero-wave-flow)；home.css:238-244 的 reduce 块只降级了滚动、花瓣与首屏时长，未包含 .hero-wave。style.css:610-613 的 reduce 块同样不涉及波浪。",
+     "why": "用户明确要求支持减少动画偏好，但三层波浪在四页持续横向流动、永不停止，对前庭敏感用户仍构成持续运动刺激。",
+     "fix": "在 home.css 的 @media (prefers-reduced-motion: reduce) 中加入 .hero-wave-back,.hero-wave-middle,.hero-wave-front { animation: none; }（或改为一帧静止的静止变换），保留静态波形。"
+    },
+    {
+     "id": "gpa-point-no-outline",
+     "title": "GPA 图焦点态移除了 outline，键盘焦点提示过弱",
+     "severity": "medium",
+     "evidence": "style.css:387 (.gpa-chart svg .gpa-point:focus-visible { outline: none; })，焦点提示只剩 style.css:390-393 的虚线导引（opacity .7）与文本变色。",
+     "why": "键盘用户 Tab 到每个 GPA 点时缺少明确、可见的焦点环，低视力/色觉障碍用户难以判断当前聚焦哪个数据点，违反 WCAG 2.4.7 / 2.4.11。",
+     "fix": "不要直接 outline:none；给 .gpa-point:focus-visible 设置可见描边，例如 outline: 2px solid var(--link); outline-offset: 2px，或对命中圆 .gpa-hit 加高对比描边，虚线导引仅作补充。"
+    },
+    {
+     "id": "map-scroll-not-focusable",
+     "title": "地图横向滚动容器键盘不可达，与表格处理不一致",
+     "severity": "low",
+     "evidence": "travel.html:53 .map-scroll 容器；style.css:260-263 (.map-scroll{overflow-x:auto}，#china-map-host/.china-map min-width:650px)。对比 learning.html:70、74 的 .table-scroll 均带 role=region + tabindex=0 + aria-label。",
+     "why": "窄屏下地图超出视口需横向滚动，键盘用户无法聚焦该滚动区域自行滚动（只能依赖 Tab 到城市标记被动滚动），而同样可横滚的表格已正确处理，体验不一致。",
+     "fix": "给 travel.html 的 .map-scroll 增加 role=\"region\"、tabindex=\"0\" 与 aria-label=\"中国旅行地图，可横向滚动\"，与表格做法统一。"
+    },
+    {
+     "id": "hero-characters-label-no-role",
+     "title": "角色按钮容器使用 aria-label 但无 role，标签不会被暴露",
+     "severity": "low",
+     "evidence": "index.html:87 <div class=\"hero-characters\" aria-label=\"选择背景角色\">；为纯 div 且未设置 role。",
+     "why": "ARIA 规范下，无 role 的 div 上的 aria-label 会被多数读屏忽略，分组说明实际上丢失，读屏用户听到的是一串无上下文的 \"切换到背景1…8\" 按钮。",
+     "fix": "给该容器加 role=\"group\"（保留 aria-label），或将容器改为 <fieldset>/<section aria-label>，让分组名真正暴露。"
+    },
+    {
+     "id": "about-two-h1",
+     "title": "about.html 存在两个 h1，标题层级混乱",
+     "severity": "low",
+     "evidence": "about.html:48 hero 内 <h1>关于我</h1> 与 about.html:52 正文内 <h1 id=\"about-title\">南风</h1>；learning/travel 各自只有一个 h1（learning.html:50、travel.html:50）。",
+     "why": "同一页面两个 h1 会让读屏与大纲工具产生歧义，且 site-navigation.js:125-129 会把焦点移到 content 中第一个 h1（即 hero 的 \"关于我\"），标题结构不统一。",
+     "fix": "把正文 about.html:52 的 <h1 id=\"about-title\"> 改为 <h2>（相应调整其后小节层级），或将 hero 标题改为 <h2>，全站保持单一 h1。"
+    },
+    {
+     "id": "music-toggle-redundant-state",
+     "title": "音乐主按钮同时用 aria-pressed 与动态文案，状态播报重复",
+     "severity": "low",
+     "evidence": "music-player.js:39 (aria-label=\"播放音乐\" aria-pressed=\"false\") 与 music-player.js:170-179 setState 中 toggle 同时改 aria-label 为 播放/暂停音乐 并设 aria-pressed。",
+     "why": "读屏会播报类似 \"暂停音乐，切换按钮，已按下\"，标签与按下状态两组语义叠加，容易让用户误判控件类型与当前状态。",
+     "fix": "二选一：保留 aria-pressed 时把 aria-label 固定为 \"音乐播放\"（状态交给 aria-pressed），或去掉 aria-pressed、仅用动态 aria-label 表示播放/暂停。"
+    },
+    {
+     "id": "album-smooth-scroll",
+     "title": "相册分区跳转的平滑滚动未遵循减少动画偏好",
+     "severity": "low",
+     "evidence": "travel.js:228 scrollIntoView?.({behavior:'smooth',block:'start'})（分区导航按钮）。对比 reading-progress.js:42 与 site-navigation.js:130-135 已按 reducedMotion/instant 处理。",
+     "why": "开启了减少动画的用户点击分区标签时仍会触发整页平滑滚动，与站点其它滚动行为不一致。",
+     "fix": "在 travel.js:228 读取 window.matchMedia('(prefers-reduced-motion: reduce)').matches，命中时用 behavior:'auto'（或 instant）。"
+    },
+    {
+     "id": "map-host-aria-live",
+     "title": "地图容器 aria-live=polite 会让读屏播报整幅地图",
+     "severity": "low",
+     "evidence": "travel.html:53 <div id=\"china-map-host\" aria-live=\"polite\" aria-busy=\"true\">；加载后 travel.js:54-55 用 replaceChildren 插入含 title/desc 的整幅 SVG。",
+     "why": "aria-live 容器内容被整体替换时，部分读屏会朗读插入的全部省界/城市内容，产生冗长且无法打断的播报，反而干扰导航。",
+     "fix": "移除 #china-map-host 的 aria-live（保留 aria-busy），仅让地图自身的 <title>/<desc> 与城市标记按钮承担语义。"
+    },
+    {
+     "id": "muted-on-translucent-panel",
+     "title": "浅色主题 14px 次要文字在半透明面板上逼近最低对比",
+     "severity": "low",
+     "evidence": "style.css:9 (--muted:#526b7b)、style.css:247 (footer 58% 面板)、style.css:250 (.about-page 58% 面板)、home.css:181 (.home-content-shell 58% 面板)。实测壁纸 home-lower-light.png 最暗区块 L≈182 处，58% 白面板合成后 --muted 对比约 4.24:1（低于 4.5:1）；平均区块约 5.2:1。",
+     "why": "footer/正文里的 .recent-update、.note p、.bio、.record-date 等 14px 次要文字会随背后壁纸明暗波动，最暗处略低于 4.5:1。",
+     "fix": "把浅色 --muted 略微加深（如 #4a606e）或把面板不透明度从 58% 提到约 66%，保证最暗壁纸区块下仍 ≥4.5:1。"
+    },
+    {
+     "id": "photo-stage-label-no-role",
+     "title": "大图舞台的 aria-label 因缺少 role 而不生效",
+     "severity": "low",
+     "evidence": "travel.html:55 <div id=\"photo-stage\" aria-label=\"照片，可使用鼠标滚轮缩放，放大后可拖拽查看\">，无 role。",
+     "why": "无 role 的 div 上 aria-label 被忽略，缩放/拖拽的操作说明读屏用户听不到。",
+     "fix": "给 #photo-stage 增加 role=\"group\" 或 role=\"img\"，或把这段说明放进 dialog 的 aria-describedby 指向的可见文本。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "audit:consistency",
+  "phase": "Audit",
+  "result": {
+   "dimension": "设计系统一致性",
+   "observations": [
+    "颜色令牌本身是成对的、语义清晰的：:root 同时定义浅色与深色两套 --text/--muted/--link/--surface/--border/--border-strong，另有独立的 --map-*、--dialog-*、--chart-* 令牌组（style.css:2-60），深色覆盖集中在 :root[data-theme=\"dark\"]，没有散落到各组件。",
+    "四页引用完全相同的样式表与版本号：index/about/learning/travel 都按同一 query 引入 style.css?20261112-track-lines、home.css?20261112-maintenance、fonts.css，没有出现某页单独覆盖或漏引，页面间样式基线一致。",
+    "三块玻璃面板的透明度按 PROJECT_STATUS 的决定统一为 58%：style.css:247 页脚、style.css:250 子页正文框、home.css:181 首页内容框均为 color-mix(... var(--surface) 58%, transparent)，与已确定决策吻合。",
+    "导航栏把整套表面/边框/阴影颜色收束为 --header-* 令牌（style.css:80-90），并在 :root[data-theme=\"dark\"] 与窄屏断点各自成组覆盖（style.css:102-114、500-510），是全站令牌化程度最高的模块。",
+    "文字悬停放大量被做成单一令牌 --text-hover-scale（style.css:4），正文、卡片、图表点均读取它，而不是各自散写倍数。"
+   ],
+   "findings": [
+    {
+     "id": "panel-radius-drift",
+     "title": "同一块“玻璃内容面板”在首页与子页的圆角不一致（30px vs 28px）",
+     "severity": "medium",
+     "evidence": "home.css:180 .home-content-shell{border-radius:30px} 与 style.css:250 body:not([data-page=\"home\"]) .about-page{border-radius:28px}；而页脚同表面却用 style.css:247 body > footer{border-radius:18px}",
+     "why": "首页主内容框和子页正文框是视觉上同一层级的同一类面板，30 与 28 的差异在连续溜览四页时可感知为“不是一个系统”；页脚再取 18px 使同一材质出现三种圆角。",
+     "fix": "在 :root 增设内容面板圆角令牌（如 --panel-radius: 30px）并在 style.css:250、home.css:180 引用；页脚如需区分，另立 --footer-radius，避免同一表面散写三个数值。"
+    },
+    {
+     "id": "panel-glass-not-tokenized",
+     "title": "面板透明度和模糊参数被硬编码复制，未抽成令牌",
+     "severity": "medium",
+     "evidence": "style.css:247、style.css:250、home.css:181 三处重复 background: color-mix(in srgb, var(--surface) 58%, transparent)，并各自重复 backdrop-filter: blur(18px) saturate(145%)（style.css:247/250、home.css:183-184）",
+     "why": "58% 与 blur(18px) saturate(145%) 是已确定的设计决定，但缺少 --panel-opacity / --panel-blur 之类的令牌，任何一次微调都要改三处并极易漏改，已经和上面 30/28 的圆角漂移同源。",
+     "fix": "在 :root 定义 --panel-opacity: 58% 与 --panel-blur: blur(18px) saturate(145%)，把 style.css:247/250、home.css:181-184 改写为引用这两个令牌。"
+    },
+    {
+     "id": "hover-timing-untokenized",
+     "title": "悬停过渡时长没有令牌，0.15s 标准与 0.18s 混用",
+     "severity": "medium",
+     "evidence": "标准 .15s：style.css:148/570 等；偏离 .18s：style.css:162 .theme-toggle、167 .music-toggle、240 .home-links a、264 .province、266 .province-name、328 .music-entry，home.css:162 .hero-random-btn",
+     "why": "PROJECT_STATUS 已把“0.15 秒过渡”定为全站悬停标准，但时长未做成令牌，导致同一次悬停反馈在导航按钮/卡片/地图省界处是 0.18s、在文字/相册/城市名处是 0.15s，速度体感不统一。",
+     "fix": "新增 --hover-duration: .15s 令牌，把上述 .18s 悬停过渡改为引用它（图表/弹窗等非悬停过渡可另立令牌），或明确接受 .18s 并全站统一。"
+    },
+    {
+     "id": "map-transition-inconsistent",
+     "title": "同一张地图内省名省份用 .18s、城市名用 .15s",
+     "severity": "low",
+     "evidence": "style.css:264 .province{transition: fill .18s ease}、style.css:266 .province-name{... fill .18s ease, font-size .18s ...}；对比 style.css:269 .pin-dot,.capital-star,.city-pin text{transition: fill .15s ease, font-size .15s ease, font-weight .15s ease}",
+     "why": "省界、省名与城市名同处一张 SVG，状态切换速度却差 0.03s，放大/变色先后轻微错拍，是最容易被察觉的一处内部不齐。",
+     "fix": "与上一条一并处理：地图统一取同一 --hover-duration，改动 style.css:264/266。"
+    },
+    {
+     "id": "radius-scale-scatter",
+     "title": "交互控件圆角无令牌，散落 5/6/8/12/14/18px 六档",
+     "severity": "medium",
+     "evidence": "style.css:280 .city-shortcuts button,dialog button{border-radius:5px}；style.css:350 .grade-group>summary{border-radius:8px}；style.css:286 dialog、style.css:339 .course-overview>summary{border-radius:12px}；home.css:215 .home-card-icon{border-radius:14px}；home.css:207 卡片{border-radius:18px}；hover-preview.css:45{border-radius:6px}",
+     "why": "缺少圆角刻度令牌，按钮/卡片/折叠栏/弹窗各自取值，5px 与 18px 出现在相邻控件上时显得像两套设计语言；已确定的“玻璃面板”体系（18px 级）与旧的 4/5px 方块体系并存且无标注区分。",
+     "fix": "在 :root 建立 2-3 档圆角令牌（如 --radius-control/--radius-card/--radius-panel），先统一同类控件的取值，再逐步替换上述硬编码。"
+    },
+    {
+     "id": "gpa-chart-hex-selector-coupling",
+     "title": "GPA 图表靠十六进制属性选择器重映射颜色，与令牌值强耦合",
+     "severity": "medium",
+     "evidence": "learning.html:70 内联 SVG 使用 fill=\"#526b7b\"、stroke=\"#e3edf3\"、stroke=\"#438bb7\"、fill=\"#24688e\"、fill=\"white\"；style.css:378-382 用 .gpa-chart svg text[fill=\"#526b7b\"]{fill:var(--chart-label)}、svg line{stroke:var(--chart-grid)}、svg polyline{stroke:var(--chart-line)}、text[fill=\"#24688e\"]{fill:var(--chart-value)} 反向覆盖",
+     "why": "图表实际颜色并非直接由令牌驱动，而是“先写死浅色十六进制、再用属性选择器按字面值匹配替换”。一旦有人把 --chart-label/--muted 改成新色，选择器仍按 #526b7b 匹配 SVG 属性、但会同时把该属性映射到新令牌，逻辑上仍能工作却极易误判；反之若只改 SVG 里的十六进制，深色模式替换立即失效。",
+     "fix": "让 learning.html 的 SVG 直接用 currentColor 或写入 var(--chart-*) 内联样式（或给元素加 .gpa-value/.gpa-term 类），删除 style.css:379/382 这类按十六进制值匹配的选择器，使图表令牌化方式与其余组件一致。"
+    },
+    {
+     "id": "chart-label-duplicates-muted",
+     "title": "--chart-label 与 --muted 职责重叠，浅色同值深色分叉",
+     "severity": "low",
+     "evidence": "style.css:27 --chart-label:#526b7b 与 style.css:9 --muted:#526b7b 浅色相同；深色 style.css:56 --chart-label:#b7c8d2 与 style.css:38 --muted:#adc0cd 不同",
+     "why": "同一“次要文字色”角色被两个令牌承担，浅色下无法区分、深色下又悄悄差了色值，维护者难以判断该改哪一个，容易造成局部偏色。",
+     "fix": "若图表标签确需与正文次要色不同，保留 --chart-label 并在注释里写明差异原因；否则让 --chart-label 直接引用 --muted，只在色值确有区别时保留独立令牌。"
+    },
+    {
+     "id": "icon-size-untokenized",
+     "title": "图标尺寸无令牌，导航/卡片/播放器/进度环各写各的像素值",
+     "severity": "low",
+     "evidence": "style.css:149 .nav-icon{18px}；home.css:216 .home-card-icon svg{23px}；style.css:170 .music-toggle .music-icon{21px}；style.css:211-212 .music-transport svg{19px}/.music-mode svg{17px}；index.html:93 随机按钮 svg width/height=\"20\"；style.css:357 进度环 font-size:19px",
+     "why": "任务关心的“图标尺寸一致性”目前靠手写像素维持：18/19/20/21/23px 五档散落在不同文件，没有可对照的刻度，新增图标时无从判断该用哪一档。",
+     "fix": "在 :root 定义图标刻度（如 --icon-sm/--icon-md/--icon-lg），把导航 18px、播放器 19/21px、卡片 23px 归并到少数几档并引用令牌。"
+    },
+    {
+     "id": "dead-home-links-base",
+     "title": "style.css 中 .home-links a 的基础圆角/配色为死代码，被 home.css 全部覆盖",
+     "severity": "low",
+     "evidence": "style.css:240 .home-links a{border-radius:5px; ... transition: background .18s ease, border-color .18s ease} 被 home.css:207 .home-content-shell .home-links a{border-radius:18px; transition: transform .15s ease} 与 home.css:208 的 hover 配色整体覆盖",
+     "why": "基础规则里写的是 5px 圆角和 background/border 过渡，实际渲染用 18px 与 transform 过渡，两处数值矛盾且基础那处不会生效，后续在 style.css 调这两项将“看不到效果”，是典型的令牌漂移陷阱。",
+     "fix": "删除或收敛 style.css:240 中被 home.css 覆盖的圆角与过渡声明，只保留真正生效的基础属性，避免同一类卡片出现两套互相矛盾的默认值。"
+    },
+    {
+     "id": "slide-duration-duplicated",
+     "title": "hero 切换时长 1200ms 在两文件各写一次字面值",
+     "severity": "low",
+     "evidence": "home.css:6 .home-hero{--slide-duration:1200ms} 与 style.css:422 .page-hero{--slide-duration:1200ms}；减少动画时 home.css:241 又同时把两者设为 250ms",
+     "why": "首页与子页 hero 的换图节奏被拆成两处字面常量，当前虽一致，但任一页单独调整就会产生跨页不同步的换图速度，且没有统一注释说明它们是同一设计参数。",
+     "fix": "把 --slide-duration:1200ms 提升到 :root 单点定义，home.css:6 与 style.css:422 改为继承（减少动画覆盖保留即可）。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "audit:performance",
+  "phase": "Audit",
+  "result": {
+   "dimension": "性能与加载",
+   "observations": [
+    "字体已做按需加载：fonts.css 定义 122 个 @font-face、全部带 unicode-range 且 font-display:swap，浏览器只请求当前页面实际出现字形的分片，4.9MB 不会一次性下载；fonts.css 本身 35KB。属已优化项。",
+    "音乐库 220MB（24 首 MP3 + 24 张封面）用 audio preload=\"none\"，点击播放才加载，不进入首屏关键路径。",
+    "按页拆分做得到位：photo-data.js（41KB）只在 travel.html 加载，learning-chart.js/reading-progress.js 只在 learning.html 加载，均标记 data-page-script。",
+    "hero 背景不再由 CSS 预设，脚本随机只挑一张加载（PROJECT_STATUS 记录的首屏闪换修复），避免一次拉全部 8 张。",
+    "theme.js 非 defer 放在 head 以尽早设置主题避免深色闪烁，属有意为之；其余脚本均 defer。",
+    "CSS 未压缩（style.css 37KB + home.css 13KB + fonts.css 35KB + hover-preview.css 1.2KB ≈ 86KB）在 head 同步加载，体积不大，可接受。"
+   ],
+   "findings": [
+    {
+     "id": "wallpaper-png-2mb",
+     "title": "固定壁纸用约 2MB 的 PNG，四页每次访问都加载",
+     "severity": "high",
+     "evidence": "style.css:65-66 引用 assets/backgrounds/home-lower-light.png（2008460 B≈1.92MB）与 home-lower-dark.png（1815171 B≈1.73MB）；index.html:23、about.html:23、learning.html:25、travel.html:25 均渲染 .site-wallpaper",
+     "why": "壁纸是每页固定的视口底层，任何页面首屏都要下 1.9MB；用 PNG 存整屏照片极低效，是首屏最大的单块开销之一。",
+     "fix": "用图像工具把两张壁纸转为 JPEG（质量 ~80）或 WebP 并缩到覆盖所需分辨率，预计降到 150-300KB；在 style.css:65-66 更新路径即可，HTML 无需改。"
+    },
+    {
+     "id": "album-thumbs-fullsize",
+     "title": "足迹相册缩略图直接加载全尺寸原图",
+     "severity": "high",
+     "evidence": "photo-data.js 无 thumb 字段（grep -c thumb 结果为 0，记录形如 { src:'assets/photos/baoding/1.jpg', caption:..., note:... }）；travel.js:215 img.src=photo.thumb||photo.src，:216 仅 img.loading='lazy'；目录 assets/photos/beijing 29MB、ganzhou 14MB、lushan 7.7MB，单张 lushan/5.jpg 3.0MB、suzhou/9.jpg 2.1MB",
+     "why": "相册网格的每张缩略图都会请求原图，打开北京/赣州等相册时，一屏可见图即多张 MB 级文件，移动端等待和流量明显。",
+     "fix": "为每张照片生成约 300px 缩略图（如 assets/photos/<city>/thumbs/<name>.jpg），在 photo-data.js 每条记录补 thumb 字段；travel.js:215 已优先用 photo.thumb，无需改逻辑。"
+    },
+    {
+     "id": "hero-bg-large",
+     "title": "hero 背景单张最高 3.5MB，随机首屏可能直接下载 3.5MB",
+     "severity": "medium",
+     "evidence": "hero-carousel.js:3-11（8 张）；实测 assets/backgrounds/home-06.jpg 3524731 B≈3.52MB、home-05.jpg 1.90MB、home-08.png 1.72MB（PNG）、home-04.jpg 1.70MB，8 张合计约 12MB，均值约 1.5MB",
+     "why": "随机选图可能命中 3.5MB 的 home-06；且每 8 秒切换都按原尺寸加载，长时间停留会累积下满约 12MB。",
+     "fix": "把 8 张统一转 WebP 并缩到实际显示分辨率（约 1920px 宽），预计单张低于 300KB；同步更新 hero-carousel.js:3-11 的路径。"
+    },
+    {
+     "id": "avatar-624kb",
+     "title": "导航头像 624KB 在所有页面加载",
+     "severity": "medium",
+     "evidence": "assets/profile/avatar-lobster.jpg 638831 B≈624KB；index.html:30 引用，about/learning/travel 导航同样引用；CSS .site-avatar（style.css:146）显示尺寸只有 --header-avatar-size",
+     "why": "一个圆形小头像占 624KB，是每页的固定开销，与几十像素的显示尺寸严重不符。",
+     "fix": "将头像压缩并缩放到约二倍显示尺寸（如 128x128 的 WebP/JPEG），预计降到 20KB 以内，保持文件名或在四页更新 src。"
+    },
+    {
+     "id": "hover-preview-always-loaded",
+     "title": "仅调试用的 hover-preview 脚本与样式在四页无条件加载",
+     "severity": "low",
+     "evidence": "index.html:16,20（about.html:16,20；learning.html:18,22；travel.html:18,22）加载 hover-preview.js（2083 B）与 hover-preview.css（1185 B）；hover-preview.js:4 仅在 localhost 且带 ?hover-preview=1 或会话已存值时才生效",
+     "why": "正式访问时脚本解析后立即 return、样式仍被解析，是只在本地调试才需要的固定开销，属可从正式页面剥离的死重。",
+     "fix": "从四个 HTML 的正式引用中移除 hover-preview.js 与 hover-preview.css（或仅在需要调试时临时加回），保留文件用于本地试调。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "audit:visual",
+  "phase": "Audit",
+  "result": {
+   "dimension": "视觉呈现",
+   "observations": [
+    "1280px 与 375px 两档下，首页 hero、内容面板与子页版式整体均衡；明暗两版的面板（58% 底 + 模糊）在壁纸上均能清晰阅读正文。",
+    "学习页可读性处理得当：GPA 图在窄屏改为横向滚动、课程表 726px 按比例收缩，实测 857px 视口页面 scrollWidth(842) < 视口宽，无横向溢出；GPA 圆点/数值/学期标签联动与参考虚线渲染正常。",
+    "移动端（375px）首页三张入口卡堆叠为整宽卡片，图标列 + 标题 + 副标题 + 右下箭头的层次清晰，卡片留白合理。",
+    "花瓣与波浪按设计位于内容之上，但在 1280/375 截图中均未明显压住正文（花瓣低透明度、波浪为柔和边缘），未构成阅读障碍。",
+    "四页导航在宽屏（两块玻璃面板）、平板/手机（一体式面板、≤560px 分两行）下的位置与图标对齐良好，主题/音乐按钮渲染正常。",
+    "浏览器控制台在四页切换与主题切换过程中无 warning / error。"
+   ],
+   "findings": [
+    {
+     "id": "explore-cards-cramped",
+     "title": "首页 EXPLORE 三张入口卡在 761–1000px 宽度下正文被挤成每行 1–2 个字",
+     "severity": "high",
+     "evidence": "home.css:206（.home-links 固定 3 列）与 home.css:231（仅 max-width:760px 才堆叠为 1 列）之间存在空档；实测 768px 视口下 .home-card-about 宽 139px，其 strong（\"关于我\"）宽仅 17px、高 73px（竖排三行），span（副标题）宽 17px、高 269px（12 行）；900px 下 strong 宽 45px、span 高 112px；1024px 起恢复为标题单行、1280px 时 strong 宽 97px。",
+     "why": "768px 平板竖屏、约 900px 的分屏/窄窗都是常见宽度；此时卡片文字每行只剩 1–2 个汉字、被撑到 200px 以上高度，版面严重失衡且几乎无法阅读，直接违背\"兼顾宽窄屏\"的要求。",
+     "fix": "把 home.css:231 的堆叠断点从 (max-width:760px) 提高到约 (max-width:1010px)（或新增中间断点），让三张入口卡在文字列不足时先改为 1 列；必要时同时把 .home-content-shell .recent/.note 的单列断点提前到约 840px。也可在窄桌面收窄卡片的 padding-right:42px（home.css:207）以留出更多文字宽度。"
+    },
+    {
+     "id": "subpage-hero-title-misaligned",
+     "title": "子页 hero 标题与正文面板左边缘不对齐，宽屏下明显偏左",
+     "severity": "low",
+     "evidence": "style.css:471（.page-hero-content width: min(calc(100% - 48px), 1080px)）与 style.css:68（main:not(.home-main) width: min(100% - 64px, 1000px)）宽度不同；实测 1264px 视口：hero h1 左边 92px，而 .about-page 面板左边 132px、面板正文（.about-intro h1）左边 169px（相差 77px）；857px 视口：hero h1 24px、面板正文 58px。1280px 关于我/足迹页截图中\"关于我\"标题明显悬在白色面板左外侧。",
+     "why": "读者视线沿左缘向下时，hero 大标题与下方内容面板及其正文不共线，宽屏下尤其明显，显得没有对齐基准。",
+     "fix": "在 style.css 让 .page-hero-content 与子页正文使用同一容器宽度/留白（例如改为 width: min(calc(100% - 64px), 1000px)，或让 hero 内容与 .about-page 面板共用同一居中容器），使 hero 标题左缘与内容面板左缘对齐。"
+    }
+   ]
+  }
+ },
+ {
+  "label": "verify:performance:wallpaper-png-2mb:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "引用属实:style.css:65-66 确引用 home-lower-light.png(2008460 B≈1.92MB)与 home-lower-dark.png(1815171 B≈1.73MB);index.html:23、about.html:23、learning.html:25、travel.html:25 均渲染 .site-wallpaper,行号吻合。assets/backgrounds 下无 WebP/JPEG 替代,check-site.cjs 无相关检查,CSS 未做优化。AGENTS.md 与 PROJECT_STATUS.md 仅记录“固定壁纸”设计决策(第16、60行),未就 PNG 格式/体积做刻意保留说明,第84行只谈壁纸模式,与格式无关。故问题真实且未被处理。唯两处夸大:每次仅加载当前主题的一个变体(非两版都下),且浏览器会缓存,重复访问不再下载;但首次进入任一页首屏仍要下约1.9MB,转 WebP/JPEG 可降至150-300KB,是值得执行的首屏优化,不能判为 refuted。综合缓存与静态装饰性质,严重度建议 medium 而非 high。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:performance:wallpaper-png-2mb:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "实测确认：style.css:65 默认主题下 .site-wallpaper 引用 home-lower-light.png（2008460B≈1.92MB），style.css:66 仅在 :root[data-theme=\"dark\"] 下换成 home-lower-dark.png（1815171B≈1.73MB）；index.html:23、about.html:23、learning.html:25、travel.html:25 均渲染该 aria-hidden 图层，且图片为 1672×941 照片格式的 PNG，CSS 未对其模糊或压暗，确属每页首屏可见底层。因此默认读者每次首访都实际下载约 1.9MB，照片用 PNG 属于客观低效而非审美偏好。修复仅需重新导出两张图（JPEG q~80 或 WebP 预期 150–300KB）并改两行 CSS 路径，不动内容与顺序、仍保留明暗两套图、cover 响应式与 aria-hidden 无障碍语义不变、不引入悬停特效，与作者约束不冲突，churn 极低。唯一可议的是严重度：个人站且二次访问有缓存，但它是首屏最大单块资源且可 10 倍压缩，定为 high 合理。",
+   "corrected_severity": "high"
+  }
+ },
+ {
+  "label": "verify:performance:album-thumbs-fullsize:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "无法反驳，finding 属实。travel.js:215 确有 `img.src=photo.thumb || photo.src`，:216 设 `img.loading='lazy'`；photo-data.js 全部记录无 thumb 字段（grep thumb 结果为 0，形如 `{ src:'assets/photos/baoding/1.jpg', caption, note }`），也无任何 srcset/sizes/thumbnail 用法，assets/photos 下无 thumbs 目录，tools/ 无生成缩略图的构建步骤。style.css:295 网格 minmax(150px,1fr)、:309 object-fit:cover 仅缩小显示，仍下载原图。实测目录体积 beijing 29M、ganzhou 14M、lushan 7.7M，单张 lushan/5.jpg 3.0MB、suzhou/9.jpg 2.1MB，均与 finding 一致。AGENTS.md/PROJECT_STATUS.md 只记录字体加载优化，未把“缩略图用原图”作为既定决策，且代码里已预留 photo.thumb 却从未赋值。故属真实可优化项。severity 由 high 下调为 medium：因 img.loading='lazy' 已延后屏外加载，且北京单张约 0.8–1.3MB（29M 是 8 个子相册合计），一屏实际为几 MB 而非数十 MB，属移动端流量与打开速度的真实成本但非严重缺陷。fix 建议有效：为每张生成约 300px 缩略图并在 photo-data.js 补 thumb 字段，travel.js:215 逻辑无需改动。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:performance:album-thumbs-fullsize:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "证据经代码与资源核实全部属实：photo-data.js 377 条记录均无 thumb 字段（记录为 {src,caption,note}）；travel.js:215 为 img.src=photo.thumb||photo.src，:216 仅设 loading='lazy'；目录 beijing 29M、ganzhou 14M、lushan 7.7M，单图 lushan/5.jpg 3.0MB、suzhou/9.jpg 2.2MB 命中；style.css:295/309 缩略图网格为 minmax(150px,1fr)+object-fit:cover，即用 150px 展示原图；站点已公开发布到 GitHub Pages（PROJECT_STATUS.md:48），远程移动端读者会真实命中。故这不是口味问题而是可测量的性能缺陷，不应驳回。程度由 high 下调为 medium：相册仅在点击城市 pin/快捷按钮后于 <dialog> 内按需渲染（travel.js:202-209），不影响四页首屏与 LCP，且非可视区图片已被 lazy 延迟加载，失败场景限于\"打开北京等大相册后在首屏可见的十余张缩略图累计数 MB\"，属体验与流量损耗而非破坏性故障。修复不改变内容/顺序与照片，不冲突深浅色/响应式/a11y/无悬浮动效约束，且 travel.js 已优先取 photo.thumb，属低风险优化，值得做但并非当务之急。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:performance:hero-bg-large:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "已从源码逐条核实，无法推翻。1) hero-carousel.js:2-11 确为 8 张 slides，路径与证据完全一致，含 home-06.jpg 与 home-08.png；第 12 行 interval=8000 每 8 秒切一张。2) 实测 assets/backgrounds/ 下 8 张总体积 11980918 字节（≈11.43 MiB / 11.98 MB），其中 home-06.jpg=3524731 B≈3.52MB、home-05.jpg=1907506 B、home-08.png=1721746 B、home-04.jpg=1701687 B，与 finding 数值吻合。3) 随机首屏属实：hero-carousel.js:31 currentSlide=Math.floor(Math.random()*slides.length)，showInitial()（72-85 行）从随机起点起加载第一张成功图片即显示，故首屏确有概率直接下载 3.5MB 的 home-06；每 8 秒切换会继续按原图加载，长时间停留可累计下载约 12MB。4) 未见任何已处理：全库 grep 无 webp/srcset/image-set/image-set/sharp/compress 等；assets 下不存在 .webp 文件；tools/check-site.cjs 也不涉及图片体积；无 service worker 缓存。5) 非刻意取舍：AGENTS.md:4、PROJECT_STATUS.md:24/31/33/46/55、README.md:23 只描述轮播结构与字体本地化，均未记载“保留大图/不做压缩/不做 WebP”的决定。故为真实未处理问题。severity 维持 medium：静态个人站，但首屏随机可能命中 3.5MB 单图，属可感知的首屏与带宽问题；可通过 WebP 转换+缩放到 ~1920px 宽解决，并同步 hero-carousel.js:2-11 路径。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:performance:hero-bg-large:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "核心事实成立且可复测：hero-carousel.js:2-11 共 8 张，实测 home-06.jpg=3,524,731B≈3.5MB、home-05≈1.9MB、home-08.png≈1.72MB、home-04≈1.7MB，8 张合计约 12MB，全部 2560×1440。currentSlide 为 Math.random() 首屏，确有 1/8 概率首次就下载 3.5MB，且 showInitial() 只加载 1 张后再靠 preload->decode 才淡入，慢网下会出现可观的首屏空白，属于真实、可度量的性能点，不是纯口味问题（用户本轮明确要求\"优化\"建议，属回应诉求）。但 finding 有两处夸大：(1)\"每个 8 秒都按原尺寸加载、长时间累积下满 12MB\"不准确——浏览器对同一 URL 走缓存，每张只下一次，12MB 是完整轮播一圈(≈8×8s)的一次性上限而非无限累积，首屏实际只下 1 张；(2) 渲染由 preload/decode 门控，无抖动/CLS。所列约束方面，转 WebP 不改变内容与顺序，与\"保持内容/顺序、亮暗+响应式+a11y、无悬浮 hover\"均不冲突，但缩到 1920 会牺牲高 DPI 观感（背景另有 home-hero-shade 遮罩，损失可接受）。结论：问题真实、修复方向合理，但影响面限于单页且被缓存与解码门控削弱，应降级为 low，而非 medium。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:performance:avatar-624kb:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "经核对源码，全部引证属实。(1) 文件大小：assets/profile/avatar-lobster.jpg 实际 638831 字节≈624KB，属实。(2) 引用位置：index.html:30、about.html:26、learning.html:28、travel.html:28 均在导航 `<a class=\"site-name\">` 内用 `<img class=\"site-avatar\" src=\"assets/profile/avatar-lobster.jpg\">`，确为四页各自加载。(3) 显示尺寸：style.css:75 定义 --header-avatar-size: clamp(34px, calc(3vw + 18px), 40px)，style.css:146 .site-avatar 用该变量设置 width/height，最大仅 40px；即用 2400x1080 的 JPEG 通过 object-fit:cover 裁剪成约 40px 圆形头像，比例严重失衡。(4) 未做任何处理：仓库内无该图的其他压缩版本、无 WebP、无 srcset，img 为普通同步加载。(5) 非文档化的有意决定：AGENTS.md 无相关记录；PROJECT_STATUS.md:9、25 仅提及头像位置与样式，未提及保留大图，故不属于刻意取舍。find 全局仅此一张 avatar 文件，确无更小替代。结论：该 finding 成立，不可反驳。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:performance:avatar-624kb:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "事实核对成立:assets/profile/avatar-lobster.jpg 为 638831 字节(≈624KB),实际尺寸 2400×1080;在 index/about/learning/travel 四页导航 .site-avatar 中引用,且位于首屏、非懒加载。style.css:146 显示尺寸仅 clamp(34px,3vw+18px,40px),object-fit:cover。2400px 宽图用于约 40px 方形展示,即便按 2x 视网膜也仅需约 80px,超配约 30–60 倍,是每页首访的固定开销,并非审美分歧。真实读者确实会命中:每个新访客首次进入任一页面都要下载这 624KB(四页共享缓存,但首访与移动端慢网上可感知,且与首屏 LCP 争带宽)。修复成本极低——重压为约 128px 的 WebP/JPEG 并保留文件名即可零改 HTML,预计降至 20KB 内;不冲突作者约束(内容/顺序不变、明暗/响应式/无障碍不受影响、不涉及悬浮特效)。故不推翻,保持中等严重度。唯一可议之处:该图为一次性下载且个人站流量小,可酌情降为 low,但缺陷本身成立。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:performance:hover-preview-always-loaded:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "文件位置属实：index.html:16/20、about.html:16/20、learning.html:18/22、travel.html:18/22 确实无条件引入 hover-preview.js 与 hover-preview.css；hover-preview.js:4 确实在非 localhost 的 http 下 return，:12 又在无 ?hover-preview=1 且无会话值时 return。但这些不是遗留死重，而是明确的、记录在案的调试工具，且仍在等用户使用中。PROJECT_STATUS.md:43 记「文字悬停幅度试调：本地 HTTP 地址加 ?hover-preview=1 可打开左下角调节条……最终幅度待用户选定」；README.md:15 也记录该用法；PROJECT_STATUS.md:102 与 71 行仍把「选定最终的文字放大幅度」列为待用户确认事项。该机制依赖脚本挂在四页上——用户可在任一页 URL 直接加 ?hover-preview=1（含经 site-navigation.js 的同标签页切页），若从四页 HTML 移除引用，这一按文档使用的工作流即失效。此外开销极小（JS 约 2KB + CSS 约 1.2KB，JS 仅做两次廉价判断即返回），对正式访问无实质影响。按 AGENTS.md:10「保留用户现有…未提交改动，仅修改当前任务涉及的文件」及维护约定，这是有意保留、已有文档的功能，而非可剥离的死重，故不成立。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:performance:hover-preview-always-loaded:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "事实属实但不构成值得修复的缺陷，属微优化/口味问题。理由：(1) 真实读者影响为零——hover-preview.js:4 在正式环境（非 http:/localhost 或 127.0.0.1/[::1]）第一行就 return，不创建任何 DOM、不触碰主题；hover-preview.css 的选择器仅命中 .hover-preview 类，正式页面不存在该元素，规则永不匹配，无布局/绘制成本。(2) 体量微不足道——两文件合并 gzip 后约 1.5 KB（JS 955 B + CSS 530 B），且为本地静态文件、带版本号可缓存，对首屏无感知影响。(3) 提议的修复自相矛盾且徒增维护负担——脚本只能通过 HTML 中的 <script src> 注入，一旦从四个页面移除引用，“保留文件用于本地试调”就落空：本地调试时需手动往 4 个 HTML 反复加回标签，纯手工艺站点每次改 4 处入口正是这套固定开销的收益为负的典型情形。(4) 不违背作者约束——该浮层仅在 localhost 显示，正式页面既无浮层也无悬停缩放效果，不影响浅/深色、响应式与无障碍。综上，这是“代码洁癖”层面的口味问题，而非用户可感知的缺陷，不值得为此增加改动churn。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:consistency:panel-radius-drift:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "引用的三处源码完全属实：home.css:180 `.home-content-shell{...border-radius:30px}`、style.css:250 `body:not([data-page=\"home\"]) .about-page{...border-radius:28px}`、style.css:247 `body > footer{...border-radius:18px}`，三者共用同一玻璃材质（background: color-mix(...58%, transparent); backdrop-filter: blur(18px) saturate(145%)），确为同类表面。经 grep 确认 :root 及两套主题变量块中均无任何圆角令牌（无 --radius/--panel/--corner），故“散写数值、无令牌”的前提成立，且 AGENTS.md、PROJECT_STATUS.md 均未把该圆角差异记为有意决定——因此不能判为已被处理或已文档化，refuted=false。但严重度应下调：(1) 30 与 28 仅差 2px，且 .home-content-shell 只出现在 index.html、.about-page 只出现在子页，两者永不同屏出现，跨独立页面加载无法感知 2px 差异，finding“连续溜览四页时可感知为不是一个系统”夸大；(2) footer 18px 本就是不同角色组件（窄条页脚而非主内容面板），finding 自己也承认“页脚如需区分另立 --footer-radius”，故这部分不算漂移；(3) 移动端 style.css:517 又是 21px，说明真实问题只是数值硬编码缺令牌的维护性清理，属 cosmetic/nit 级别。综合：事实真、可清理真，但可感知的视觉不一致不成立，故 refuted=false 而 severity=low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:panel-radius-drift:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "复核后认定这是审美取舍而非缺陷，且证据被放大。事实层面：home.css:180 的 30px 与 style.css:250 的 28px 确实存在差异，但只差 2px，且两个面板分别位于首页与子页，读者永远不会在同一视口内同时看到，翻页时 2px 圆角差无法被感知。更重要的是这并非“散写”：外层大面板(30/28)与内嵌卡片(style.css/home.css:207 .home-links a 为 18px、页脚 18px)构成“外层更大、内层更小”的一致嵌套圆角体系，属正常设计手法；页脚 18px 是刻意的不同元素，不是失控。此外在紧凑/移动断点下 home.css:228 与 style.css:517 双双收敛到 21px，两页在移动端反而完全一致，说明作者有统一意识。所谓“同一材质三种圆角”是把三种不同层级/不同元素的数值强行归为一类，描述失实。拟议的令牌化改动属于无用户收益的重构 churn，虽不违反内容/顺序/明暗/响应/a11y/无浮动悬停等约束，但对个人手作站点并不值得。判定为口味问题，默认驳回。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:consistency:panel-glass-not-tokenized:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "证据属实：style.css:247、style.css:250 与 home.css:181 均硬编码 background: color-mix(in srgb, var(--surface) 58%, transparent)，backdrop-filter: blur(18px) saturate(145%) 出现在 home.css:183-184、style.css:247、style.css:250（并额外见于 style.css:136-137，故重复面更大）。全仓搜索 --panel-opacity/--panel-blur/--panel-* 无任何命中，:root（style.css:4-30、34-59）亦未定义相应令牌，问题确实存在且未在他处处理。反向看，导航栏已用令牌管理同类玻璃值（style.css:80 --header-glass 等，暗色 :103 覆盖），说明项目本有此约定，面板底/模糊硬编码与之不一致，支持该 finding。文档 PROJECT_STATUS.md:19、:95 只确定\"58% 透明度统一\"这一设计值，恰是 finding 已承认的前提，未记载禁止抽令牌，不能据此驳回。仅严重度可下调：无用户可见影响，属 DRY/可维护性问题。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:panel-glass-not-tokenized:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "真实读者完全不受影响：三处（style.css:247 footer、style.css:250 about-page、home.css:181-184 home-content-shell）的 58% 与 blur(18px) saturate(145%) 取值本来完全一致，渲染结果没有任何差别，这是纯源码整洁度问题而非用户可见缺陷。finding 自己也承认这是预防性的未来假设（\"任何一次微调都要改三处\"），属于风格取舍而非已发生的错误——事实上这三个 glass 参数此刻是统一的、没有漂移，与它提到的 30/28 圆角漂移不同源。站点确实已有 header 令牌体系（--header-glass 等），但主面板仅 3 处硬编码是可接受的手写取舍；把它抽成 --panel-opacity/--panel-blur 对本轮用户约束（保留内容与顺序、支持明暗+响应式+a11y、无浮动 hover 效果）没有任何推进，纯粹是 churn。按\"真实体验优先、不确定或属品味则默认 refuted\"的要求，判定为可选的 low 级清洁项，远低于所报 medium。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:hover-timing-untokenized:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "代码事实基本属实：style.css:162 .theme-toggle、167 .music-toggle、264 .province、266 .province-name、328 .music-entry 及 home.css:162 .hero-random-btn 确为 .18s；style.css:148 nav a、269 .city-pin text 为 .15s；全站确无 --hover-duration 之类令牌（grep 无命中）。文档也确实把 0.15s 当作统一悬停速度（PROJECT_STATUS.md:18「统一试用 5% 放大和 0.15 秒过渡」），且 .18s 在任何 .md 中均未被记录为刻意决定。因此不是「已处理」也不是「有记录的刻意选择」。 但发现有一处事实错误且程度被高估：它把「首页入口卡片」列为 .18s，实际 home.css:207 `.home-content-shell .home-links a{transition:transform .15s ease}`（特异性 0,2,1）覆盖了 style.css:240 `.home-links a`（0,1,1），可见卡片实际是 .15s，style.css:240 那条对首页卡片是死规则。 更重要的是用户影响：.15s 与 .18s 相差仅 30ms，且两种速度从不会在同一交互中同时出现，用户几乎不可能感知「体感不统一」，所谓 medium 的 UX 问题站不住。 结论：核心（无令牌、魔法数混用）成立，但属代码整洁性小项而非中等体验缺陷，故不采信 medium，降为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:hover-timing-untokenized:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "证据在代码层面属实（如 style.css:148 nav a 用 .15s，style.css:162/167 圆形按钮、240 首页卡片、264/266 地图省界、328 音乐条目用 .18s），但作为\"用户可感知的缺陷\"不成立。1) 差异仅 30ms（0.15s vs 0.18s），且分布在完全不同的元素类型上（圆形图标按钮/大幅卡片/地图填充 vs 文本/城市名），悬停时人眼几乎无法分辨两种速度，谈不上\"速度体感不统一\"。2) 对 PROJECT_STATUS.md 的引用被夸大：第 18 行\"0.15 秒过渡\"是特指内容悬停反馈系统（5% 放大、与地图城市名一致），第 19 行是首页三张入口卡片，并非\"全站悬停标准\"；.pin-dot/.capital-star/.city-pin 确实用 .15s（style.css:269），说明作者是按其所述统一了内容/地图文字，.18s 更多用于按钮类，属于合理取舍而非疏漏。3) 新增 --hover-duration 令牌并改多处声明，是纯内部整洁性改动，对读者零收益，在手工个人站里属于不必要的改动搅动。4) 该 finding 自身也给了\"或明确接受 .18s 并全站统一\"这一出口，等于承认这是品味问题而非缺陷。综上，这不是真实读者会遇到的体验问题，不值得按提议修改代码。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:consistency:map-transition-inconsistent:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "引用行号属实：style.css:264 `.province{transition:fill .18s}`、:266 `.province-name{...fill .18s,font-size .18s,filter .18s}`、:269 `.pin-dot,.capital-star,.city-pin text{transition:fill .15s...}`，差值确为 0.03s；全站无 --hover-duration 变量（grep 为空，时长硬编码：.15s×34、.18s×16、.16s×3），AGENTS.md/PROJECT_STATUS.md 也未记录统一时长的决定。但 finding 的核心论据不成立：`.province-name:hover`（:267）与 `.city-pin:hover text`（:274）是两个独立触发源，两者从不同时进入过渡状态，因此不存在\"放大/变色先后错拍\"这一可感知现象——不同时刻触发的两段动画相差 0.03s 肉眼不可辨。故\"最容易被察觉的内部不齐\"属夸大，实际无可感知影响，不值得为此改代码，仅是无功能后果的风格微差。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:map-transition-inconsistent:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "证据本身属实：style.css:264/266 省与省名用 fill .18s，style.css:269 城市点/星/城市名用 .15s，确有 0.03s（即 30ms）之差。但从真实体验看这不构成可感知缺陷：(1) 30ms 远低于人对时间差的觉察阈值（一般需 50–100ms 以上），肉眼无法分辨。(2) 更关键的是这几个过渡由不同的 hover 目标各自触发——.province:hover、.province-name:hover、.city-pin:hover 是各自独立的元素，读者任一时刻只会悬停其中一个，不存在同一动作让省与城市「同时」起跳的场景，所谓「先后错拍」在交互上根本不会发生；且省是大面积填充色变，城市是文字标签，两者本就不同类元素，无对齐预期。(3) 因而这是纯主观审美取向，而非可验证的缺陷，不值得为统一 0.03s 去改动亲手调校的样式并承担回归风险。结论：refuted，severity 降为 none。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:consistency:radius-scale-scatter:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "逐行核对，finding 引用的位置全部属实，且问题未被处理：style.css:280 `.city-shortcuts button, dialog button` 确为 border-radius:5px；style.css:350 `.grade-group > summary` 为 8px；style.css:286 `dialog` 与 style.css:339 `.course-overview > summary` 均为 12px；home.css:215 `.home-card-icon` 为 14px；home.css:207 `.home-links a`（首页卡片）为 18px；hover-preview.css:45（`.hover-preview summary` 类控件）为 6px。style.css:2 的 `:root` 变量块（含 --sky/--surface/--dialog-shadow 等）里没有任何圆角令牌。按像素统计全站实际有 4/5/6/8/12/14/18/21/22/24/28/30px 共 12 档（另有若干 50% 圆形），finding 反而少列了（只列 6 档）。tools/check-site.cjs 不校验圆角，故未在别处兜底；AGENTS.md、PROJECT_STATUS.md 均无圆角刻度约定（PROJECT_STATUS.md:17 仅提到“玻璃面板”，未定义 18px 级圆角规范）。因此无法反驳，“缺令牌、同类控件取值散落”可确认。唯一下调的是严重度：该问题属设计一致性打磨，不影响可用性/交互，且 50% 圆形按钮与小控件本就可有合理差异，5/6/8 与 12/14/18 这类相邻档确实偏随意，但视觉影响轻微，定为 low 更贴切。建议按 finding 的 fix 建 --radius-control/--radius-card/--radius-panel 两三档并统一同类控件。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:radius-scale-scatter:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "证据本身属实（已逐条核对：style.css:280 5px、:350 8px、:286/:339 12px、home.css:215 14px、home.css:207 18px、hover-preview.css:45 6px；且全站确无 --radius 令牌），但作为“用户可感知缺陷”不成立。一、这些圆角分属不同语义组件：50% 圆按钮、5/6px 小按钮、8/12px 折叠栏、18/28px 卡片与面板、12px 弹窗——小控件比卡片圆角更小是常规做法，不构成“两套设计语言”。二、所谓“5px 与 18px 出现在相邻控件上”在实际页面不成立：5px 的 .city-shortcuts button / dialog button 在旅行页地图区与弹窗内，18px 的 .home-content-shell .home-links a 与 footer 在首页，二者既不在同一 DOM 邻域也不在同一视口，读者根本不会同时看到一次跳变。三、这是“缺少设计令牌”的代码整洁度问题，而非用户会撞到的体验问题；在单人手写站点引入 :root 令牌并逐个替换，属于纯重构改动，还牵涉大量选择器特异性覆盖（如 home.css:207 覆盖 style.css:240 的同名元素），有回归风险而无可见收益。按“拿不准或属审美偏好即判 refuted”的准则，此项应判定为不成立的 medium 级缺陷，至多为可选的低优先清理项。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:gpa-chart-hex-selector-coupling:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "引用的 file:line 与描述一致，无法推翻。learning.html:70 内联 SVG 确实写死了 stroke=\"#e3edf3\"、fill=\"#526b7b\"、stroke=\"#438bb7\"、fill=\"white\"、fill=\"#24688e\"；style.css:378-382 的确用属性选择器重映射：378 行 .gpa-chart svg line{stroke:var(--chart-grid)}、379 行 text[fill=\"#526b7b\"]{fill:var(--chart-label)}、380 行 polyline{stroke:var(--chart-line)}、381 行 circle、382 行 text[fill=\"#24688e\"]{fill:var(--chart-value)}。其中 line/polyline/circle 是元素选择器，与字面值无关；但两个 text 选择器按十六进制字面值匹配，确实强耦合。style.css:26-30 的浅色令牌值（--chart-label:#526b7b 等）与 SVG 里写死的十六进制完全相同，深色令牌在 55-59 行才不同——说明这套机制就是靠字面匹配替换，finding 的推理准确。AGENTS.md、PROJECT_STATUS.md 均未把这当作有意决定（PROJECT_STATUS.md:62 只说明 learning-chart.js 保留原 SVG 点位并加交互组）。'已处理' 也不成立：learning-chart.js:45-46 虽给元素加了 .gpa-value/.gpa-term 类，但基准配色的 379/382 行仍用属性选择器，未改成类选择器。故 finding 有效。仅严重度需下调：当前浅色/深色模式下配色均正确显示，无任何功能或视觉缺陷，属纯维护性隐患（改 SVG 十六进制会静默破坏深色替换），且因类已存在修复成本极低，评 low 更贴切。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:consistency:gpa-chart-hex-selector-coupling:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "真实读者完全不会遇到该问题，这是一个纯代码整洁度问题而非缺陷。证据：learning.html:70 是手写的静态 SVG，其十六进制 fill/stroke 是“无 JS / CSS 未加载”时的浅色兜底渲染（learning-chart.js 顶部注释明确写着“Keep the authored GPA data in the SVG”）；style.css:378-382 仅用属性选择器把同一字面值映射到 var(--chart-*)，因此浅色模式令牌值与字面值相同、视觉无差异，深色模式令牌变化后属性选择器按 SVG 里不变的属性值匹配并覆盖为深色令牌，颜色正确。我在 style.css:26-30/55-59 核对到浅色与深色两套 --chart-* 令牌定义完整，svg 的 circle/polyline/text 均被正确覆盖，.gpa-hit 因特异性更高仍保持 transparent，无可见 bug。图表在浅色、深色、响应式、无障碍（role=img + title/desc + tabindex/aria-label）下均按预期工作——这正是作者声明的约束，当前实现已经满足，无需改动。finding 自己也承认“逻辑上仍能工作”，即没有任何读者可感知的失败路径，属于重构口味而非可复现缺陷。建议的修复（改用 currentColor/内联 var/加类并删除十六进制匹配选择器）会改动手写 SVG 内容、增加 JS/CSS churn，却对真实体验零收益，在手工制作的个人站里不值得。按“不确定或属品味而非缺陷时默认 refuted”的原则判为误报，严重度下调为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:heading-scale-ladder:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "引用的基线规则属实，但结论被后续覆盖规则推翻。style.css:234 `h2 { font-size:18px; font-weight:500 }` 与 style.css:322 `h3 { margin:0 0 6px; font-size:16px; font-weight:600 }` 确实逐字无误，但 finding 只看了这两条基线，忽略了同文件 style.css:403-404 的 id 覆盖：`#about-title,#music-title,#education-title,#honors-title,#grades-title,#gpa-title,#thesis-title,#practice-title,#travel-title { font-weight:700 }`。页面上真正与 h3 小节同屏并列的节标题（about.html:57 #music-title、learning.html:54 #grades-title、78 #thesis-title、84 #practice-title、travel.html:53 #travel-title）均由该行变为 700，不是 500。因此 finding 声称的“字重倒挂（h3 600 > h2 500）”在真实 DOM 里并不出现，父节标题始终更重（700）且更大。#gpa-title 虽是 h3，但被 style.css:369 设为 18px 并同样命中 700，与父节 #grades-title 方向一致。唯一保持 500 的 h2 是 index.html:106 #recent-title 与 120 #note-title，这两节内部没有任何 h3，不存在与小节混淆的场景。此外该权重方案是被文档明确记录的既定决定：PROJECT_STATUS.md:23「正文标题字重与字体试版：…原本为 600 字重的两处小标题保持原样」，属有意保留而非疏漏。残余的仅是 18px/16px 阶梯偏窄这一轻微观感问题，且与 finding 描述的“字重倒挂”机制不同，远达不到 high。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:heading-scale-ladder:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "证据本身属实（style.css:234 h2 18/500；style.css:322 h3 16/600），但\"high\"严重度站不住，真实读者几乎不会因此混淆层级，理由如下：(1) 同屏共现时颜色/结构已承担分层。学习页 style.css:401-402 把 #thesis-title/#practice-title 等 h2 与 #gpa-title/.exam-heading/.course-overview h3 一律染成 --link 蓝，h2 与记录项 h3 虽同为蓝色但由 section 的 border-top（style.css:253/236）和间距隔开；about.html 的教育/荣誉 h2 与 h3 同为正文色，但 h2 是\"教育经历\"这类节标题、h3 是带日期的条目（about.html:94-113），语义上下文差异极大，读者不会把\"北京大学·材料科学与工程学院\"当成节标题。(2) 最常与 h2 相邻的 h3 其实被覆盖成更轻的样式：.music-entry h3 为 14px/400 muted（style.css:330），.album-section-heading h3 为 18px（:305），.course-overview>summary h3 为 17/600 且置于 sticky 折叠框内（:341），都不是裸 16/600 与 h2 直接对峙。(3) 18→16 的 2px 阶梯在正文 16px/行高 1.8 的语境下感知弱，但配合边框、间距、颜色以及条目本身带日期/说明，层级\"由颜色而非字号承担\"是常见且有效的做法，并非缺陷。(4) 提的修复（h2 22/600）属字体尺度重排，会与 home.css:191（.home-section-heading h2 clamp(22-28)）、style.css:290（dialog h2 24）以及多处 h3 覆盖规则产生连锁调整，对一个手工个人站属于品味性改动而非必要修复；也不影响浅/深色、响应式、a11y 约束本身。综上，这是一个可做可不做的细节品味问题，不是 high 级缺陷，默认判为 refuted。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:sibling-heading-mismatch:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "代码引用属实：learning.html:68 的 <h3 id=\"gpa-title\"> 与 learning.html:73 的 <h3 class=\"exam-heading\"> 确为同一个「成绩详情」details（learning.html:55-75，外层 h2 为 learning.html:54 的「成绩」）下的两个 h3 同级标题；style.css:369 给 #gpa-title 设 18px，style.css:404 将其列入 700 字重，style.css:401 只给 .exam-heading 蓝色，基础 h3 为 style.css:322 的 16px/600。但这一差异是文档化的有意决定：PROJECT_STATUS.md:23 明确记录「正文标题字重与字体试版：上述蓝色正文标题中原本较细的标题已加粗，原本为 600 字重的两处小标题保持原样」。两处保持 600 的蓝色小标题正是 .course-overview > summary h3（style.css:341 为 17px/600）与 .exam-heading，而 #gpa-title 属于「原本较细、后被加粗」的一批，因此 700 与 600 的分档是刻意保留的结果，并非遗漏。此外 #gpa-title 所在区块是带 border-top 的独立 .profile-section（learning.html:67，style.css:253），而 .exam-heading 是同区内无独立包裹的续接小标题，字重/字号差异也呼应了「GPA 为独立小节、四六级为续接小节」的结构差别。综合看，finding 把有意的、已记录的标题试版处理判为 bug，理由不成立；仅剩 18px 与 16px 的字号差未被文档逐条说明，属极轻微的美观问题。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:sibling-heading-mismatch:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "事实核对属实：style.css:369 给 #gpa-title 设了 18px，且 style.css:404 把它列入 700 字重列表；.exam-heading 仅有 margin-top:40px（368 行）与蓝色（401 行），未进 700 列表，故保持基础 h3 的 16px/600（322 行）。但作为\"medium 缺陷\"不成立：1) 真实读者影响极小——两级标题都是同一蓝色，中间隔着 GPA 概要与整幅曲线图，16px/600 与 18px/700 的差异（2px 加一档字重）人眼几乎不可辨，不会真的误判层级。2) 两者结构角色本就不同：learning.html:67-68 的 #gpa-title 是嵌套 <section id=\"gpa-section\" aria-labelledby> 的节标题，而 learning.html:73 的 .exam-heading 是一个没有 section 包裹的游离 <h3>，因此保留一点视觉差是可辩护的设计，而非差错；把它们强行统一反而抹掉这层区别。3) 这属审美取舍——GPA（含总览图表）是否应比四六级小节更突出，没有客观对错；且 #gpa-title 的 18px 恰等于 h2 尺寸，\"是否过大\"本身才是更可争议处。4) 所提修法不违反\"保留内容/顺序、亮暗响应式与无障碍\"的约束（这点不能作为反驳理由），但在手作个人站上为 2px 做样式改动属可选的打磨，收益极低。综合判定为实存但值得忽略的细节，降级为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:heading-line-height-inherit:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "事实核验全部成立：style.css:64 body 设 line-height:1.8；style.css:234 的 h2 与 style.css:322 的 h3 均未声明 line-height（全文件检索 line-height，无任何 h2/h3/heading 规则覆盖，home.css/fonts.css/hover-preview.css 亦无），故 h2/h3 继承 body 的 1.8；style.css:230 h1 显式设 1.5，style.css:528（窄屏媒体查询）hero 标题设 1.2，与 finding 描述一致。learning.html:79 的毕业论文中文长标题确实为 h3，窄屏会折行。未在 AGENTS.md / PROJECT_STATUS.md 找到将标题行高固定为继承正文 1.8 的既定决定（PROJECT_STATUS.md:44 只谈窄屏正文内边距，未涉标题行高）。因此 finding 不能被推翻。但严重度被高估：h2/h3 字号仅 16-18px，站点内绝大多数标题为单行，inherited 1.8 对单行标题只增加行盒高度，不产生可见错位；唯一折行的论文标题也仅在窄屏折行，属典型排版打磨项而非影响可用性的缺陷，故降为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:heading-line-height-inherit:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "事实部分属实但危害被严重夸大，对真实读者几乎无影响，属审美偏好。核对：style.css:64 body 确为 line-height:1.8；style.css:234 h2、style.css:322 h3 确未设 line-height，会继承 1.8；h1(230) 为 1.5、hero 窄屏(528) 为 1.2，均正常。但：(1) 全部 h2 都是 2–4 字短标题（“成绩”“最近”“从这里开始”“走过的地方”“喜欢的音乐”等，见各 html），单行不折行，line-height 只决定单行行盒高度，块与块之间的间距由 margin 控制——“两块标题间距忽大忽小”在本站根本不会发生，该 why 属臆测。(2) h3 中唯一可能折行的是 learning.html:79 的 25 字论文标题；桌面内容列约 724px（main 最宽 1000px − 内边距 − 180px 日期列 − 24px gap），25×16px≈400px 一行放得下；680px 断点后 .record 变单列更宽；只有手机端才折成两行，此时 16px×1.8=28.8px 行距比 1.35 多约 7px/行，读者基本无感。其余 h3（如 about.html 的“北京大学 · 材料科学与工程学院”）均短。(3) 建议的修复（h2/h3 改 1.35）本身安全、不违反作者约束（不动内容/顺序，不影响明暗/响应式/无障碍，也非悬浮效果），但只是可选打磨；把继承正文 1.8 定为 high 级缺陷明显失当，且它并非本站“问题”而是一种成体系的留白风格。综上：真实读者几乎不会遇到实质问题，属口味而非缺陷，按“不确定/口味问题默认 refuted”判为不成立，仅保留 low 级可选微调。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:table-row-too-airy:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "事实全部核实，无法推翻。style.css:361 `.grade-table th, .grade-table td { padding: 10px 12px }` 确实只设 padding、未设 line-height；style.css:64 body 设 `font-size: 16px; line-height: 1.8`，表格单元格继承，全站 7 处 media query（style.css:408/494/548/610 等）均未覆盖 grade-table 的 padding 或行高，故单行行高≈16×1.8+10+10=48.8px，与 finding 一致。learning.html:58 第 1 学期确有 11 行数据，58-66 共 9 张表，最长课程名（如“基础白俄罗斯语 I（北京外国语大学 · 转交流课程）”）会折行，行距确实偏松。这不是已处理项，AGENTS.md / PROJECT_STATUS.md 中检索 line-height、1.8、紧凑、行高、密度、间距 均无相关约定（仅 PROJECT_STATUS.md:18/23/57 谈悬停反馈与字体，不涉及行高），故非刻意记录的决策。因此 finding 成立，refuted=false。但将 line-height 1.8 视为全站为 CJK 可读性刻意设定的全局值，表格仅属继承而非专门设计；此问题纯属视觉密度偏好，无功能性或无障碍影响，属可选的锦上添花优化，严重度应由 medium 下调为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:table-row-too-airy:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "数值计算虽正确（16px×1.8+上下 padding 20px≈48.8px，style.css:361 确实未设局部 line-height，继承 style.css:64 的 1.8），但这属于排版审美取舍，不构成缺陷。理由：(1) 1.8 是站内全局统一的中文排版行高，仅为成绩表单独降到 1.4–1.5 会制造视觉不一致，破坏作者“手作、统一”的设计语言；(2) 成绩表都包在可折叠的 <details class=\"grade-group\"> 里（learning.html 中每个学期一组，summary 可展开/收起），纵向长度并非硬负担，读者可自行折叠；(3) “首屏可见行数少”说法不成立——成绩表位于页面下部、需滚动才可见，本就不在首屏；(4) 约 49px 的行高恰好落在 WCAG 触控/点读目标 44px 的舒适区附近，而按建议收到 8px padding+1.45 行高约 39px，在移动端反而可能降低点读舒适度，是一次可能倒退的改动。综上，是否更紧凑属于口味问题而非可判定的缺陷，churn 不值得，且无作者约束冲突需要修。属低优先级偏好项。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:body-measure-too-wide:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "引用的 CSS 行号属实：style.css:68 `main:not(.home-main){width:min(100% - 64px,1000px)}`、style.css:250 的 `.about-page` 水平 padding `clamp(20px,3vw,36px)`、style.css:316 的 `#photo-caption{max-width:68ch}` 都能对上。但据此得出的\"问题\"不成立：(1) 关键断言\"全站仅 #photo-caption 设了 max-width\"是错的——style.css:251 `.about-intro{max-width:740px}` 同样限制了正文测度，关于页的 description/bio 段落（about.html:53-54）都被 740px 上限约束。(2) 声称\"长句每行超过 120 字符\"缺乏真实内容支撑：全站正文几乎全为中文短句，唯一的英文段落 learning.html:80 其实是毕业论文英文标题（约 108 字符的展示性单行），并非需要连续阅读的长段落。(3) 实际的正文其实更窄：`.record`、`.honors li` 是 `grid-template-columns:180px 1fr`（style.css:255、324），正文列约 724px，而非 928px；只有非网格的自由段落才接近 928px，且多为中文短句。因此该 finding 对真实可读性的诊断被夸大，且含一处事实性错误。仅剩一个很小的合理内核（少数自由段落无独立上限，中文约 58 字/行略宽），至多低优先级。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:body-measure-too-wide:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "该发现的核心事实错误且夸大，真实读者不会遇到问题。1) 事实错误：发现声称\"全站仅 #photo-caption 设了 max-width\"，但 style.css:251 已有 .about-intro { max-width: 740px }，正文导语本就被限制。2) 真正的正文并非 928px：about.html:54 的 <p class=\"bio\"> 是 740px 内的一句话（约 43 字）；.record 用 grid-template-columns:180px 1fr（style.css:255），文本列约 724px，非 928px。3) 全站仅一处 lang=\"en\"（learning.html:80），实测 107 字符（发现称 120+ 不实），且是单行论文标题译文，不是需要逐行阅读的换行长句——标题不会出现\"丢失行首\"的阅读问题。4) 全站无任何超过舒适测度的连续正文（内容为日期、短说明、表格、目录），故作者已意识到并处理了测度问题（.about-intro 740px、#photo-caption 68ch），无需再推广到并不存在的长正文。给标题类元素强加 max-width 属审美偏好而非缺陷，对手工站点是无收益的改动。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:typography:spacing-scale-adhoc:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "行号引用基本属实：style.css:226 .intro padding-block:86px 76px、233 .note 26px 48px、236 .recent 28px、249 .about-page 54px 40px、253 .profile-section 28px、255 .record margin-block:22px、328 .music-entry padding:16px 10px、335 .grade-group margin-block:28px、339 padding:14px 16px、350 padding:10px 12px、368 .exam-heading margin-top:40px、397 .thesis-details div padding-block:8px（原文写作 .thesis-details 略有出入，但 8px 确实在第 397 行）、home.css:170 .home-lower padding:96px 0 40px，均可核对。:root（style.css:2-31）只定义颜色变量，无任何 --space-* 间距变量，别处也没有间距体系；AGENTS.md 与 PROJECT_STATUS.md 未把间距刻度列为既定决策，故无法据此推翻。但严重度偏高：被引的部分值（86/76、96px）是首页 hero 与波浪叠压的刻意留白，且代码已大量使用 clamp() 做响应式间距，真正可优化的是列表/区块 padding 的一致性，属低影响的风格重构，不造成功能问题，故降为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:typography:spacing-scale-adhoc:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "证据数值属实（style.css 的 86/76、26/48、28、54/40、22、16px 10px、14px 16px、10px 12px、40，home.css 的 96px/40px 均能找到），但把这解读为\"读者能感知的缺陷\"缺乏依据，属设计趣味而非可用性 bug。逐条看：.intro 的 padding-block:86px 76px、.note 的 26px 48px、home-lower 的 96px 0 40px 都是首屏大留白＋顶部收紧的有意非对称节奏，是手工站刻意为之；对于一份手写个人主页，\"没有 8pt 刻度\"并不等于\"疏密不统一\"，文中也未举出任一处真正失衡、让人看出忽紧忽松的具体场景。再者所提多数值本就是组件级常规写法（dialog 内边距 28、相册栅格 gap 12、折叠面板 14px 16px、列表项 gap 24），并非无序。关键风险在修复本身：若把 86px 吸附到 8 刻度最近档（80/88）会明显改变首屏与各区块视觉结果，与作者\"保持内容与顺序/版式\"的约束相冲突，且要改动 style.css 与 home.css 中数十处硬编码值，回归风险高却换不来读者可见收益。真实读者不会因为间距是 26 还是 24 而产生体验差异，这是可选的重构偏好（可维护性收益），不是需要处理的缺陷，churn 不值当。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:hero-char-hover-float:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "引用的代码行属实：home.css:146 确为 `.hero-char:hover { transform: translateY(-6px) scale(1.08); ... }`。但该发现的核心论点站不住：(1) 所引\"不上浮约定\"在文档中明确只覆盖文字与卡片——PROJECT_STATUS.md:18 讲的是\"文字悬停...无上浮...统一 5% 放大\"，line 19 讲的是\"首页三个入口卡片...不再上浮\"，从未涵盖 hero 角色栏；而角色是可点击选图、可拖拽的独立交互组件（PROJECT_STATUS.md:33/45），对可拖拽对象做上浮+投影是常见且合理的可交互提示，不属于该约定范围。(2) \"全站唯一同时上浮+超幅度缩放\"的断言为假：style.css:210 `.music-mode:hover { transform: translateX(4px) scale(1.06); }` 同样位移+超 5% 缩放；紧邻的 home.css:163 `.hero-random-btn:hover { transform: scale(1.1); }` 更是 10% 缩放。(3) 对照 home.css:208 卡片 scale(1.05) 与 style.css:4 --text-hover-scale:1.05 属实，但那是文字/卡片体系，角色图标高仅 72px，8% 放大+上浮是有意的强调层级。综合：无文档将其定为违规，且\"违反约定/全站唯一\"的立论被代码证伪，故不成立为 high；至多是低优先级的可选统一（若作者希望角色栏也改为纯缩放），并非需要修复的缺陷。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:hero-char-hover-float:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "该发现把两类不同元素混为一谈。首页角色条 hero-char 是可拖拽的互动小人（home.js:16-57 实现 pointerdown 拖拽、home.css:144 设 cursor:grab），点按切换壁纸、拖动可移出原位，属于游戏化的可交互精灵，并非文字或内容卡片。作者\"不上浮\"的约定有明确适用范围：PROJECT_STATUS.md:18 说的是\"文字悬停无小框、无上浮\"，:19 说的是\"三个入口卡片…不再上浮\"，都不涉及这套拖拽角色。角色悬停 translateY(-6px) scale(1.08) 配合 cursor:grab 与 drop-shadow 加深，正是\"可抓取、会被拎起\"的交互示能，是刻意设计而非疏漏。真实读者在此处的体验是：悬停时小人轻微抬起提示可抓拖，与拖拽交互自洽；改成纯 5% 缩放反而削弱了拖拽可发现性，与交互语义冲突。因此这不是缺陷，而是风格取舍，且拟议修复会损害既有拖拽示能。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:interaction:hero-char-no-selected-state:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "已核对源码，问题成立。home.js:11-15 的点击处理只调用 carousel.select(Number(char.dataset.slide))，未对任何角色增删类名；hero-carousel.js:112-116 的 select() 仅设置 autoPlay=false 并 showSlide，.is-active 只加在背景 layer 上（hero-carousel.js:56/62/64），从不作用于角色。home.css:143-150 中 .hero-char 仅有 :hover(146)、:focus-visible(147)、.is-detached(148)、.dragging(149) 四种状态，没有 .is-active/选中态。全仓库 grep 确认无其他 JS 操作 .hero-char（music-player.js:163 与 style.css:215/448 的 .is-active 均为无关模块）。由于背景初始随机选中、点击后停止自动轮播，用户确实缺少“当前是哪张图/对应哪个角色”的视觉反馈。PROJECT_STATUS.md:33 只记录了“点击角色停止自动轮播并切换对应壁纸”的行为，从未说明省略选中态是有意决定，故不属于已处理的既定设计。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:interaction:hero-char-no-selected-state:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "该发现的前提「反馈缺失」不成立。用户点击某角色时，carousel.select() 会让整屏背景以 1200ms 交叉淡入切换到对应图片（home.css:17-23 的 is-entering/is-leaving 动画），这是极强且即时的视觉反馈；角色与背景按 data-slide 一一对应（index.html:88-98），用户刚完成点击，此刻自然知道当前是哪个角色对应的图，无需常驻高亮来「判断」。其次，.hero-characters 是一组可拖拽到处移动的装饰性小人（home.js:16-69，拖拽后角色脱离原位浮到页面任意处），并非 tab/选项卡语义，给它套一套「当前选中态」属于把玩具控件过度形式化。再者，默认是每 8s 随机轮播（hero-carousel.js:12/47），若 is-active 只随点击更新就会与实际壁纸不同步而误导，若跟随自动轮播更新则每 8s 高亮跳一次，反而干扰首页安静手作的气质——两种情况都不能帮访客做成任何事。真正欠缺的只是「自动轮播已暂停」这一条弱提示，属锦上添花的口味问题而非缺陷；且现有 :hover 已是上浮位移（home.css:146），再叠加状态样式与深浅色/窄屏适配，对个人站而言改动收益不成正比。故判定为 refuted，仅为可选打磨项，严重度应为 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:hero-char-drag-undiscoverable:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "代码引用属实：home.css:144 确为 `.hero-char:not(:disabled) { cursor: grab; }`，home.js:16-27/29-57 确为拖拽逻辑，index.html:88 的 aria-label 确为\"切换到背景1\"未提拖动。但发现的核心论断\"该交互对手机用户和读屏用户实际不可用\"不成立。(1) 触屏可用：home.css:150 `.hero-char { touch-action: none; }` 配合 home.js 的 pointerdown/pointermove 指针事件，触摸拖拽本身可正常工作，仅缺少\"光标提示\"（触屏本就没有光标，这不是缺陷）；且角色仍是可点击 button，触屏点击选图这一主功能始终可用。(2) 键盘有替代：PROJECT_STATUS.md:45 明确记载\"首页八个角色可用 Tab 聚焦、用 Enter 或空格选图，并保留拖动操作\"，即选图主功能对键盘/读屏用户完全可达，index.html:87 容器也有 aria-label=\"选择背景角色\"。(3) 属既定设计：PROJECT_STATUS.md:33/66/72/99 多处记录角色拖拽为有意实现的行为（指针坐标随页面滚动、4px 阈值等），并区分了\"选图\"（可访问）与\"拖拽\"（附加玩法）。拖拽仅是装饰性附加玩法，其不可发现属于轻微可发现性问题，而非中等可访问性缺陷。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:hero-char-drag-undiscoverable:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "结论：这不是缺陷，而是对\"玩具性交互\"的过度要求，属于口味问题。证据与理由如下：\n\n1. 触屏并非\"不可用\"。home.js 用的是 pointerdown/pointermove/pointerup 指针事件（非 mouse 专有），home.css:150 明确 .hero-char { touch-action: none }，所以手机用户用手指拖拽角色是真实生效的。发现性提示（grab 光标）只是鼠标专属，但\"没有光标提示\"不等于\"功能不可用\"，findings 里\"对手机用户实际不可用\"是过度表述。\n\n2. 核心功能对键盘/读屏完全可用。角色是真正的 <button>，可 Tab 聚焦、Enter/Space 切换壁纸（PROJECT_STATUS 第45行也确认了这点）。切换背景这一\"主要作用\"是无障碍可达的；拖拽只是把小人拿起来乱放的彩蛋，没有键盘等价操作并不影响任何必要任务。\n\n3. 把\"可拖动\"写进 aria-label 对读屏用户反而有害。读屏用户无法执行拖拽手势，多播报一句\"可拖动\"只会增加噪音、模糊按钮\"切换背景\"的真实语义。findings 提议的第二条改法实际是负优化。\n\n4. 提议的修复与作者约束冲突。AGENTS.md 要求\"保留用户现有内容、顺序\"，并倾向不做浮动悬停类效果。在角色区加一行常驻提示文案=新增内容；\"首次进入给一次轻提示\"=一次性浮层提示，正好踩到\"无浮动/瞬时效果\"的取向。为一个非必要彩蛋引入这两样，改动面与收益不成比例。\n\n5. 真实读者路径：普通访客无需提示就能用点击/触摸切换背景，鼠标用户看到 grab 光标会顺带发现拖拽；只有\"读屏或纯键盘用户恰好想拖动一个装饰小人\"这一极小交集会\"损失\"体验，而这本身不构成任务失败。在手工个人站里为此增加常驻文案和浮层提示，属于为边际体验增加噪音。\n\n综上，默认按指令 refuted=true：这是可发现性上的小口味点，而非需要动手修的缺陷；修正后的严重度应为 low（aria-label 若想微调可单独低风险处理，但不必连带加提示文案）。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:map-zoom-hidden:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "代码核实属实，未被反驳。travel.js:69-70 确为 `map.addEventListener('wheel', event => { if (!event.ctrlKey) return; ...})`，即只有按住 Ctrl 时滚轮才会缩放，且第 86 行 `{passive:false}` 仅用于 preventDefault，没有任何键盘或触摸/按钮替代入口。travel.html:53 地图区域附近唯一的提示文字是 `<p class=\"document-note\">点一个城市，翻开那里的相册。</p>`，#china-map-host 只有 aria-live/aria-busy，无描述缩放能力的 aria-label；travel.html:55 的大图查看器反而把缩放写进了 `#photo-stage` 的 aria-label，形成对比，佐证地图提示缺失。全站搜索 `Ctrl/滚轮/缩放` 未在地图附近找到任何可见或可访问提示；style.css:260 `.map-scroll` 仅有 `overflow-x: auto`，无提示样式。PROJECT_STATUS.md:10 提到的“可滚轮缩放和拖拽”指的是大图查看器而非地图；AGENTS.md 只说明文件职责，未把“地图仅 Ctrl+滚轮缩放、不提示”记录为有意决策。因此发现成立。仅将严重度调整为 low：缩放属于可选增强，不进地图也能正常点城市看相册，属可发现性/无障碍打磨而非阻断性问题。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:map-zoom-hidden:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "事实描述基本属实：travel.js:69-70 确实只在 event.ctrlKey 时缩放，travel.html:53 附近也只有\"点一个城市，翻开那里的相册\"。但这不构成值得修改的缺陷，属口味问题。理由：1) 地图主交互（点城市翻相册）已有可见提示且键盘可访问（travel.js:156-163 支持 Enter/Space），缩放只是可有可无的增强；2) 地图在 style.css:261 已有 650–850px 的 min-width，所有城市标签和圆点都会绘制出来，无需缩放即可阅读，真实读者几乎不会因缺少缩放而受阻；3) Ctrl+滚轮缩放是嵌入式地图的常见约定，有一定直觉性；4) 提出的\"加一行提示\"对触屏设备毫无意义——手机/平板没有 Ctrl 键，无论加不加提示都无法缩放，所以该修复并不能真正提升可发现性；5) 加 +/− 按钮则引入额外 UI 与维护成本，属于\"锦上添花\"而非修补缺陷。综合看严重度应下调为 low，不值得为此改动这个手写个人站。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:music-status-hidden:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "核心论断被代码推翻。首先，行号基本属实：music-player.js:236 写入 setState('loading','正在加载音乐…')、:245 经 failPlayback 写入 error、:256 写入 paused；style.css:189 确为 .music-popover{opacity:0;visibility:hidden;pointer-events:none}。但“圆形按钮本身不反映状态/画面没有明显变化”不成立——按钮由 data-state 驱动：style.css:188 加载时图标 opacity:.5，:217-218 加载/播放时把播放图标换成暂停图标，:179 播放时描边变色，:173-174 暂停与出错显示带斜线的静音图标。且 style.css:190-191 表明面板在 :hover 与 :focus-within（点击圆形按钮后按钮保持焦点，Chrome/Firefox 生效）下即展开，.is-open 也会展开，点击当下即可看到 status 文字，并非“看不到反馈”。再者 PROJECT_STATUS.md:35 已把“暂停时显示带斜线的音乐图标、播放时封面慢速旋转”记录为刻意设计。唯一真实残留：error 与 paused 视觉相同（都用静音斜线），未给出可区分的错误标识，属细节增强而非该 finding 描述的“完全无反馈”，故按原 severity 不成立。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:music-status-hidden:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "该发现的证据（.music-status 在 .music-popover 内、默认 opacity:0/visibility:hidden）只看了静态 CSS，忽略了 popover 的三种展开触发条件，而点击播放这一交互恰好始终满足其中之一，因此\"画面没有明显变化\"的前提不成立。\n\n1) 交互路径分析（style.css:189-191）：\n- @media (hover:hover)：`.music-player:hover .music-popover` 展开。用户要用鼠标点圆形音乐按钮，指针必然先进入 .music-player 区域，popover 已经打开，此时那句\"点击音乐图标播放\"以及随后的\"正在加载音乐…/正在播放/播放失败，请再试一次\"（music-player.js:236/243/245）都可见。\n- `:focus-within`（style.css:191）：点击按钮后它获得焦点，popover 保持打开，即使光标移开文字仍可见。\n- `.is-open`（music-player.js:371-373）：触屏 pointerdown 且 pointerType!=='mouse' 时加 is-open，所以手机上轻点按钮也会展开面板看到状态。\n\n2) 按钮自身也有视觉状态反馈（style.css:173-188）：playing 时描边变色 + 封面旋转、\"loading\" 时 SVG 变半透明、error 时显示静音斜线（.music-mute-line，line 174）。所以即便不看文字，\"正在播放/加载/出错\"在按钮上也有可见差异，并非\"没有明显变化\"。\n\n3) 唯一残留的窄边界：用户在桌面点完播放后快速把鼠标移开使其失焦，之后再触发 waiting/error 事件，popover 已关闭，文字看不到。但这属于迟到且瞬时的缓冲态，且不影响主流程点击反馈，不构成 finding 描述的缺陷。\n\n4) 关于提议的修复：作者约束是保留内容/顺序、兼顾宽窄屏深浅色与可访问性、不用悬浮特效（AGENTS.md:10）。\"出错时自动展开面板\"其实与该站点现有\"点按即展开\"的模式接近、不算大冲突，但属于体验口味微调而非缺陷修复；且按钮级状态本就是项目既有做法（样式已存在）。为这个不存在的主场景去改 Churn 不值。故判定为 taste 而非 defect，予以反驳。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:music-toggle-ambiguous-touch:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "代码引用全部属实。music-player.js:282 确为 toggle.addEventListener('click', togglePlayback)；music-player.js:371-373 在 pointerType !== 'mouse' 的 pointerdown 上添加 is-open；style.css:190 将 hover 展开限定在 @media (hover: hover)，style.css:191 用 :focus-within / .is-open 展开。追踪 togglePlayback(272-280)：首次点击走 else 分支 playTrack(queue.start(), true)，即开始播放。因此在无 hover 的触屏上，一次点按既经 pointerdown 展开面板、又经 click 触发播放，二者无任何互斥保护。PROJECT_STATUS.md:35 虽记录了\"移动端点击展开控制栏\"，但只描述展开这一面，并未说明/决定点击同时播放，也未提供仅查看控件的入口，故不构成\"已处理\"或明确的取舍决策。该行为真实存在，属可辩护的低危 UX 歧义，未被反驳。修正：严重度维持 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:interaction:music-toggle-ambiguous-touch:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "技术描述属实但不构成缺陷，属设计取舍。核实：music-player.js:282 的 click→togglePlayback 与 371-373 的 pointerdown（非鼠标）加 is-open 确实让触屏一次点按同时展开面板并开始播放（style.css:191 的 is-open/focus-within 展开）。但该按钮的身份就是\"播放音乐\"：第39行 aria-label/title 为\"播放音乐\"，第52行状态文案明确写着\"点击音乐图标播放\"，aria-pressed 同步播放态。因此触屏点按即播放是它被标注、被文案承诺的主行为，而非\"误触\"；一个自称\"播放音乐\"的按钮被点按就播放完全符合预期。所提修复（单击仅展开、播放改到面板内按钮）反而把主用例从一次点按变成两次，损害大多数用户\"想听就点\"的路径，只为照顾\"只想看控件\"这一牵强场景——没人会点一个写明\"播放音乐\"的图标只为看控件。面板内 .music-play 同样绑定 togglePlayback（283行），本就非独立行为，单独改外圈按钮也无法形成清晰分工。is-open 是为无 hover 设备补开的可达性口子，重做会引入额外状态与复杂度，与站点极简、无悬浮特效的取向相悖。综上属口味问题而非 bug，改动代价大于收益。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:responsive:map-scroll-no-keyboard:0",
+  "phase": "Verify",
+  "result": {
+   "corrected_severity": "medium",
+   "reason": "已在源码中确认，finding 属实。style.css:260 `.map-scroll { overflow-x:auto }`、style.css:261 与 263 `#china-map-host/.china-map { min-width:650px }`，且 @media(max-width:760px)(494) 与 (max-width:560px)(548) 均无 min-width 覆盖，故约 317px 内容区中地图强制 650px 必横向滚动。travel.html:53 的 `<div class=\"map-scroll\"><div id=\"china-map-host\" aria-live=\"polite\" aria-busy=\"true\">` 确无 tabindex/role/aria-label；travel.js 仅在城市 pin 上设 role=button/tabindex=0(143)，从未给滚动容器加可聚焦属性。对照 style.css:370 `.table-scroll` 与 learning.html:70、74 均带 `role=\"region\" tabindex=\"0\" aria-label=\"…可横向滚动\"`，全站表格滚动区已具备可访问滚动体验，地图缺失，属真实不一致。AGENTS.md 明确要求设计兼顾可访问性，PROJECT_STATUS.md 未把此项列为既定决定(74 行待办清单亦未收录)。轻微保留：城市 pin 可 Tab 聚焦并触发浏览器自动横滚，故“只有触屏滑动可用”表述略绝对，但滚动容器本身仍不可聚焦且无提示，核心问题成立。medium 合适。",
+   "refuted": false
+  }
+ },
+ {
+  "label": "verify:responsive:map-scroll-no-keyboard:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "观察属实（style.css:260-261 的溢出与 travel.html:53 无 tabindex/role），但\"键盘用户无法使用地图\"的结论站不住。travel.js:143 为每个城市标记生成了 role=\"button\" tabindex=\"0\" 且绑定了 Enter/Space 键处理（travel.js:157-161），故地图的核心功能（点城市开相册）本身已完全键盘可达；浏览器在 Tab 聚焦 SVG 内可聚焦元素时会自动把最近的滚动祖先滚到可视区，所以键盘用户逐个 Tab 就能到达全部城市，并非\"只有触屏滑动可用\"。此外 travel.js:174-181 还会为每个城市渲染一个普通 <button>（.city-shortcuts），提供与地图等价的、天然键盘/读屏友好的入口，地图本身只是视觉增强，存在冗余通路。因此真实读者未被阻断：触屏可滑、键盘可 Tab 标记或用下方按钮，缺的仅是\"可聚焦滚动区 + 滚动提示\"这类打磨项，属于锦上添花而非缺陷。与作者约束不冲突（该修法与全站 .table-scroll 一致、不动内容顺序），但也谈不上值得的改动。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:touch-targets-small:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "逐条核对均成立，未能证伪。style.css:206 `.music-transport button{width:34px;height:34px}`、style.css:209 `.music-mode{width:34px;height:34px}`（播放键 .music-play 为 40px，style.css:208）确实小于 44px；style.css:74 `--header-control-size:38px` 且 style.css:160/162/167 的 `.theme-toggle/.music-toggle` 均为 38px，仅在 `data-header-layout=\"stacked\"` 时经 style.css:533 提升到 40px，而该布局由 theme.js:4 的 `matchMedia('(max-width:560px)')` 触发，故原文“仅 ≤560px 才变 40px”表述准确；style.css:280 `.city-shortcuts button, dialog button{padding:6px 16px}` 配合 16px 字号约 33px 高。全仓 grep `44px` 仅命中 home.css:162 的 `.hero-random-btn` 与一条无关的 clamp，并无任何针对上述控件的 44px/min-height 兜底；各 `@media (max-width:760px/560px)` 块（style.css:494/548）也未提升这些尺寸。AGENTS.md / PROJECT_STATUS.md / README.md 中 grep `touch|44px|触控|target size` 无任何命中，故不属于成文的有意决策。该问题真实存在，只是严重度恰当为低：34–40px 已高于 WCAG 2.5.8 (AA) 的 24px 下限，仅低于 44px（AAA/Apple HIG）建议值，属可选打磨项，故修正严重度维持 low。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:touch-targets-small:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "在 375px 移动视口实测（服务已在 localhost:8000 运行）：主题/音乐开关为 40px（不是 38px）——≤560px 时 theme.js 会给 <html> 加 data-header-layout=\"stacked\"，style.css:533 把 --header-control-size 设为 40px，实测 theme-toggle/music-toggle 均为 40×40，故「移动端仅 38px」的核心证据不成立。城市与相册按钮实测高度为 41.8px（北京/赣州/莫斯科等实测 h=41.8、w=65~81），并非 finding 所称的「约 33px」——它忽略了按钮 `font: inherit` 继承的 body line-height:1.8（16×1.8=28.8 + 6+6 padding + 2 border≈42px），该项证据数值算错。真正低于 44px 的只有音乐浮层内的播放器控制：music-skip/music-mode 实测 34×34、music-play 40×40，但它们是弹层内的次级控件，且相邻间距 14px、中心距约 48px，实际误触概率很低，普通读者很少触及。综上，finding 的三处证据里两处与实测不符，剩下的 34px 属于「次级弹层控件 + 间距充足」的边界打磨项，而非读者真会踩到的缺陷；把它提升到 ≥44px 会改变 .music-transport 这行精心调过的布局（有 translateX 偏移、flex:1、gap），在一个手工精修的个人站上属于得不偿失的改动，且并无功能/a11y 违规（已有 focus-visible、键盘可达）。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:stacked-nav-overflow-edge:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "引用的 CSS 内容属实：style.css:541-546 确为 `:root[data-header-layout=\"stacked\"] .site-header nav a { flex: 1 0 auto; min-height:40px; padding-inline: clamp(3px, calc(2vw - 2px), 8px) }`，style.css:511-512 确在 `@media (max-width:760px)` 内隐藏了导航滚动条。但由此推出的“≤330px 时溢出、约 286px”结论不成立，原因有二：(1) 该 stacked 规则的 padding-inline 会覆盖基础规则 style.css:152 的 `--header-link-padding`（特异性 0,3,2 > 0,2,1），找到的值实为 clamp(3px,2vw-2px,8px)，在 320px 视口约 4.4px，而非 finding 估算时用的 13px，因此 286px 的合计被高估；(2) 浏览器实测证实无溢出：在 330px 视口（data-header-layout=stacked）nav.clientWidth=294、nav.scrollWidth=294、overflowing=false，四个链接合计 288.4px；在 280px 视口同样 scrollWidth=clientWidth=244、overflowing=false。按 CSS 数值推算，溢出约在 <271px 才出现（min-content ≈ 208+8×padding-inline，可用宽 ≈ vw-36），而主流最窄视口为 320px，320px 下尚余约 40px 空间。且导航所在的第二行是独立 grid 行，即便溢出也不会“遮挡内容”。此外 AGENTS.md“兼顾宽窄屏”与 PROJECT_STATUS.md:17“560px 及以下将导航移到第二行……边距、图标和文字逐步收紧”说明该渐进收紧（含隐藏滚动条）是有意为之的设计决策。综上，finding 的阈值（≤330px）与数值估计均与实际代码和实测不符。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:responsive:stacked-nav-overflow-edge:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "实测（浏览器渲染，stacked 布局）否定了 finding 的核心数字与阈值。320px 视口下：nav clientWidth=284、scrollWidth=284、overflow=0；四链接宽 66/80/66/66，和 278px + 3×2px gap = 284，正好放下，完全无溢出。300px：264=264，overflow=0；280px（Galaxy Fold 外屏，现实中最窄的主流设备）：244=244，overflow=0。只有当视口 < 约 272px 时才出现溢出：270px 时仅 1px，240px 时 27px。因此 finding 声称的“≤330px 四个链接横向溢出”不成立——在 ≤330px 区间（含 320/300/280）均零溢出；其“合计约 286px”也偏高，实际为 278px（padding 与字号取 clamp 最小值后更小）。真正溢出的宽度低于 272px，没有任何主流手机/平板会命中，也不属于作者声明的响应式目标范围，属于只能在桌面手工把窗口拖到极窄或模拟器里复现的理论边界，真实读者不会遇到。另外，即便发生，overflow-x:auto 仍允许触摸横向滑动（只是隐藏了滚动条），并非“内容被截且无法查看”。提议的修复（flex:1 1 auto; min-width:0 + 缩小 padding）在 white-space:nowrap 下反而可能在链接内部挤压文字，破坏作者刻意保持的等分/居中与整体手感，churn 大而收益近乎为零。综合：既非真实用户会遇到的缺陷，修复也不值得，故 refuted。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:responsive:aboutpage-padding-specificity-dead:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "已从源码确认该发现属实。style.css:412 位于 @media (max-width:680px) 内，`.about-page { padding-top: 36px; }` 特异性为 (0,1,0)。而 style.css:250 的 `body:not([data-page=\"home\"]) .about-page` 无条件设置 padding 简写（含 padding-top），特异性 (0,2,1)；style.css:517（@media max-width:760px 内）同样为 (0,2,1) 且在源码中位置更靠后，设置 `padding: 22px ... 28px`。about.html:22/50、learning.html:24/52、travel.html:24/52 均为 `<body data-page=\"about|learning|travel\">` + `<main class=\"about-page\">`，故 `:not([data-page=\"home\"])` 匹配成功。当视口 ≤680px 时 760px 块与 680px 块同时生效，但 (0,2,1) 恒压 (0,1,0)，且 (0,1,0) 也无法胜过 250 行，因此 412 行的 padding-top:36px 永远不会生效（≤560px 时更被 style.css:556 的 padding-block:18px 24px 覆盖）。属真正的死代码，与作者意图（小屏顶部留白改为 36px）不符。AGENTS.md、PROJECT_STATUS.md 中无任何将此作为刻意设计的说明，故非有意决策。severity=low 合理（仅死规则，视觉影响极小）。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:aboutpage-padding-specificity-dead:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "机制层面确认属实：style.css:412 `.about-page{padding-top:36px}`（0,1,0）确实被 style.css:517 的 `body:not([data-page=\"home\"]) .about-page{padding:22px …}`（0,2,1，且在 760px 块内、源码更靠后）用简写覆盖，≤560px 时又被 style.css:556（padding-block:18px 24px）覆盖，36px 在任何宽度都不生效——这是死代码，判断没有错。但从真实读者体验看属于「不值得改动」：(1) 子页正文卡片在窄屏实际取 22px/18px 的紧凑内边距，本身就是较晚加入的 compact 设计（494/548 两个断点），观感正常，读者不会察觉到任何异常，不存在可感知的排版/交互缺陷；(2) 该 finding 建议的修法（让 36px 生效）反而会把间距变成 680px 处 22→36px、560px 处再回落到 18px 的非单调跳变，比现状更糟，因此「按原意修复」并不可取；(3) 唯一合理动作是删掉这行过时规则，属纯代码整洁，与用户关心的「交互/排版/设计」优化无关。综上：事实成立但无用户可见影响，建议不采纳该修复。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:thesis-details-not-collapsing:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "引用与事实一致：style.css:397 `.thesis-details div { display: grid; grid-template-columns: 110px 1fr; gap: 16px; }` 未被任何断点改写；而 style.css:255 `.record` 与 style.css:324 `.honors li` 均在 style.css:413（@media (max-width:680px) 块内）折叠为 `grid-template-columns: 1fr`。全站 @media（style.css:408/494/548/610）均未涉及 .thesis-details，grep 确认 .thesis-details 仅出现于 style.css:396-406 与 learning.html:81，无其它处兜底。AGENTS.md 与 PROJECT_STATUS.md 均无 thesis/论文 布局相关记录，非有意的文档化决策。learning.html:81 的 `<dl class=\"thesis-details\">` 每行同为 dt|dd 两列网格，与已折叠的 .record/.honors li 属同类模式，故窄屏下的不一致确实存在。仅因 dd 值都很短（6/百分制/86/许审镇）不会溢出，危害有限，故维持 low，不构成 high/medium。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:thesis-details-not-collapsing:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "该处不构成真实缺陷，属审美/一致性偏好。learning.html:81 中该表四条值全部极短（6、百分制、86、许审镇，1–3 字符），标签也仅 2–4 字；即便最窄手机内容宽约 317px，110px 标签列 + 16px 间距后，值列仍剩约 190px，文字轻松容纳，无溢出、无换行、无遮蔽，读者手机上看到的是一张对齐工整的键值小表，阅读体验完好。被比较的 .record / .honors li 之所以在 680px 折叠，是因为其第二列承载成段正文（社会实践描述、荣誉长文本）确需整行；thesis-details 的值无需独占一行，保持两列反而更紧凑、更易扫读。当前差异更像作者有意为之而非疏漏。按建议改为 1fr 会把短标签/短值竖排堆叠，徒增高度、降低表格可读性，属于无收益的改动。故 refuted=true，修正严重度为 none。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:responsive:dead-legacy-responsive-rules:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "已逐条核对源码，finding 属实。style.css:226 为 `.intro { display: grid; grid-template-columns: 1fr 190px; ... }`，style.css:227 为 `.portrait { ... }`，与描述完全一致；style.css:409-411 在 `@media (max-width: 680px)` 内分别为 `.intro { grid-template-columns: 1fr; ... }`、`.portrait { width: 112px; ... }`、`.desktop-break { display: none; }`，行号与内容均吻合。全仓库（含 .git 以外的所有文件）grep：`portrait`、`desktop-break` 仅出现在 style.css，HTML/JS 无任何元素使用；`intro` 在 HTML/JS 中唯一的匹配是 about.html:51 与 interaction.js:7 的 `about-intro`（另一独立类），并非 `.intro`。index.html 已改为 `home-hero`/`home-content-shell` 结构，首页旧标记不复存在。AGENTS.md 仅要求保留内容/照片/顺序/未提交改动，PROJECT_STATUS.md 与 README.md 也未把这些规则记为有意保留。故这些确为旧版首页遗留、无元素命中的死代码，删除建议成立，属低优先级清理。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:responsive:dead-legacy-responsive-rules:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "证据核实为真：style.css:226-227 与 409-411 的 .intro/.portrait/.desktop-break 确实无任何元素命中（全站 grep 仅命中 about-intro，选择器 .intro 不匹配它；当前首页已改用 home-hero/home-lower 等新结构）。但就真实读者体验而言，这些规则不产生任何渲染输出，读者永远看不到，对交互、排版、设计、明暗主题、响应式与无障碍均零影响，因此不是用户可感知的缺陷。它属于代码整洁层面的可选清理：删 5 行虽安全、不与“保留内容/顺序、支持明暗+响应式+无障碍、无悬浮动效”等约束冲突，但对这个手写个人站点而言收益极低、只是风格层面的取舍，而非必须修复的缺陷。故判定为不值得作为问题上报。",
+   "corrected_severity": "none"
+  }
+ },
+ {
+  "label": "verify:a11y:nav-contrast-over-hero:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "无法推翻，finding 成立。逐条核对：style.css:84 `--header-link:#435361`、style.css:80 `--header-glass: rgb(244 248 251 / .58)`、style.css:152 `.site-header nav a{... color: var(--header-link)}`（导航项确用 --header-link，且全站未给 nav a 加 text-shadow，仅 :482/:488 的 hero 标题有阴影）、style.css:140 `.site-header::after{grid-area:1/3/2/-1}` 即覆盖导航列的玻璃底板 —— 四处引用与描述一致。运行时：桌面 `--header-joined:0`（:79），故 :117-130 的 ::after `opacity: calc(1 - var(--header-joined))=1`，58% 白玻璃铺在 hero 之上；hero 顶部叠加 :458-462 的 `rgb(8 17 25/.34)` 遮罩，hero-carousel.js:2-11 8 张随机背景。我按真实图片实测（取背景 `50% 48%` cover 后导航实际所见的约 24%–32% 高度带，叠加 .34 遮罩与 .58 玻璃，文本 #435361 相对亮度≈0.082）：home-05 3.18:1、home-02 3.49:1、home-03 3.53:1、home-06 3.62:1、home-01 3.72:1，均 <4.5:1，与 finding 的 3.2–3.96 吻合；≤760px（:500-510 `--header-joined:1`，::before 为 color-mix(surface 72%) 面板）约 4.0–4.28:1，同样偏低。故为多个随机深色图 + 浅色主题下的真实 WCAG 1.4.3 失败。AGENTS.md/PROJECT_STATUS.md 未把“导航低对比”记录为有意接受的决定（仅 :17/:19 说明 58% 面板与玻璃为设计、:74 把“深色遮罩微调”列为未排期项、:95 说可读性“待用户确认”），不属于已完成处理或已文档化的取舍，也未见任何 hero 页专用加强规则。",
+   "corrected_severity": "high"
+  }
+ },
+ {
+  "label": "verify:a11y:province-name-contrast:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "核对属实。dist/style.css:16 确为 `--province-name: #647d8c;`，:266 确为 `.province-name { fill: var(--province-name); font-size: 11px; ... }`，且无 paint-order/stroke 描边缓解（对比 .city-pin text 有 stroke halo，省名没有）。深色主题 :45 覆盖为 #b1cad7，正常。用 WCAG 公式独立计算：#647d8c 在省色块 #eef7fc（:14）上对比 3.985:1，在底图 #f8fcff（:13）上 4.194:1，与 finding 的 3.99/约4.1 完全吻合；均为 11px 正常小字，低于 4.5:1 阈值，违反 AA。深色 #b1cad7 在 #183543 上达 7.549:1，确已达标。检查 AGENTS.md/PROJECT_STATUS.md：AGENTS.md:10 明确要求“重要设计变更应兼顾…可访问性”，PROJECT_STATUS.md:18 只记载省名“可悬停高亮”，并无“低对比为有意设计”的文档决定，故非已处理或有记录的决定。finding 对问题的定位与修复方向（浅色加深至约 #506873 或 12px+加深）成立。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:a11y:province-name-contrast:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "经实测确认成立。style.css:16 --province-name:#647d8c 压在 :14 --province:#eef7fc 上对比为 3.99:1，压在 :13 --map-surface:#f8fcff 上为 4.19:1，均低于 WCAG AA 正常文字所需的 4.5:1；.province-name（:266）字号仅 11px 且无描边，远小于大字号阈值。默认主题为浅色（:root color-scheme:light），travel.html 上 32 个省名标签无 opacity 隐藏，真实读者在默认浅色下直接遇到该状态；SVG 按 650–850px 宽度缩放渲染（viewBox 820），实际字高约 8.7–11.4px，对低视力用户更不利。深色主题 #b1cad7 对比 7.55:1 达标，无需改。修复方案把变量改为 #506873 后达 5.42:1，属单行 CSS 变量改动，不动内容/顺序、不引入浮动悬停效果、浅深色均兼容，与作者'支持 light+dark+responsive+a11y'的约束不冲突，churn 极低。故不构成'口味问题'，是真实可量化且修复廉价的 a11y 缺陷，不予推翻。严重度维持 medium（属正常文字 AA 反差不足；因属次要地理标注且仅差 0.5 阈值，亦可视为低，但按信息性文字判定为 medium）。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:a11y:no-skip-link:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "经核对源码，finding 成立，无法反驳。四个页面均在 <body> 起始、<main> 之前放置了相同的 header+nav：index.html:29-37、about.html:25-33、learning.html:27-35、travel.html:27-35，行号与所述一致。全项目 grep（skip|跳到|跳过|bypass）未发现任何跳转/绕过链接，命中的仅是 .visually-hidden 样式类和 .music-skip 上/下一首按钮，均非 skip link。site-navigation.js:110（header.after(...)）证实站内切换时刻意保留同一 header，导航块在每次视图都持续存在。该问题并非已处理项，也非文档化决定：AGENTS.md:10 反而明确要求兼顾可访问性，PROJECT_STATUS.md 无任何放弃跳转链接的决定。唯一的部分缓解是 site-navigation.js:125-129 在站内导航后把焦点移到正文 h1，使“站内切换后需重新 Tab 过导航”这一细节不完全准确；但初次加载/刷新/直接进入页面时该逻辑不触发，用户仍必须 Tab 过站名+4 个导航项+图标按钮才能进入 <main>，WCAG 2.4.1 Bypass Blocks 仍未满足。故 finding 有效，维持 medium。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:a11y:no-skip-link:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "该发现的核心 UX 理由站不住脚：site-navigation.js:125-129 在每次站内 SPA 切页后，会把焦点移动到新页面的 h1（`heading.tabIndex=-1; heading.focus()`），而四个页面的 h1 都位于 data-page-content 区块内（index.html:40、about.html:48、learning.html:50、travel.html:50），因此“每次站内切换后都必须逐个 Tab 过 4 个导航项和两个图标按钮”是错误描述——切页后焦点直接落在正文标题，读者无需重新穿越导航。真正剩下的问题仅限初次加载/直接访问 URL 时需 Tab 过 site-name（Nanfeng）+ 4 个导航链接 + 主题切换按钮，共约 6 个焦点位。站点总共只有 4 个页面、header 仅一行且高度小，这 6 个 tab stop 的实际影响非常有限，属可选的 a11y 打磨而非 blocking 缺陷，medium 严重度被明显高估。此外该修法与作者约束（保留内容/顺序、支持浅深/响应式/a11y、不做悬浮动效）并不冲突，跳转链接仅在聚焦时可见，不是悬浮效果——所以问题不在“冲突”，而在影响被夸大。综合判断为 low 级的锦上添花，不构成值得按 medium 处理的缺陷。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:a11y:reduced-motion-waves:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "核实无误。home.css:86-88 确实定义了 .hero-wave-back/middle/front 为 animation: hero-wave-flow（12s/8s/5s linear infinite），@keyframes hero-wave-flow (89-92) 做永久 translateX 横移。home.css:238-244 的 prefers-reduced-motion 块只处理 scroll-behavior、hero-drift 花瓣、--slide-duration、hero-background transform，未涉及 .hero-wave。style.css:610-613 的 reduce 块只处理 site-header/province 过渡，也不含波浪。全站 CSS 无 `animation: none`/`animation-play-state` 覆盖波浪；home.js、page-hero.js、hero-carousel.js 无 matchMedia/prefers-reduced-motion 逻辑，故 JS 也未降级。波浪实际出现在 index.html:82-85、about.html:43-46、learning.html:45-48、travel.html:45-48 共四页，与 finding 的“四页”一致。AGENTS.md 与 PROJECT_STATUS.md 中 grep “wave/reduced-motion/reduce” 无任何命中，非文档化的有意决定。唯一应修正的措辞：finding 称“用户明确要求支持减少动画偏好”，而用户原话只泛问优化，并未明确点名 reduced-motion；但代码库既已普遍实现 reduce 块，此处遗漏波浪构成真实的可访问性缺口，不影响 finding 成立。",
+   "corrected_severity": "medium"
+  }
+ },
+ {
+  "label": "verify:a11y:reduced-motion-waves:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "证据属实且可核实。home.css:86-88 的三层 .hero-wave 均为 animation: hero-wave-flow ... linear infinite，永不停止；home.css:238-244 的 reduce 块只处理了 scroll-behavior、花瓣（降为 gentle）、首屏时长与背景 transform；style.css:224 与 610 的 reduce 块也不涉及波浪。四个页面（index/about/learning/travel.html 均在 hero 内嵌 hero-waves + hero-wave-back/middle/front）都会命中，波浪层宽 200%、translateX(-50%→0)，前层 5s 一个周期约跨一屏宽，属持续自动运动。这不是审美问题：用户明确要求 a11y/reduced-motion 支持，作者也已为滚动、花瓣、轮播写了降级，唯独漏掉唯一“永久无限”的波浪，属真实疏漏。真实读者确实会命中：任何把系统设为 prefers-reduced-motion: reduce 的前庭敏感用户，在四页都会被永不停止的横向流动刺激；WCAG 2.2.2（A 级）对自动开始、超过 5 秒、与其他内容并行的移动内容要求可暂停/停止/隐藏，装饰性波浪不属例外。修复为一行：在 home.css 的 reduce 块加 .hero-wave-back,.hero-wave-middle,.hero-wave-front { animation: none; }，保留静态波形，改动量极小，不触碰内容/顺序，反而吻合作者“支持 a11y”的既有约束，无冲突。仅在严重度上我会下调：波纹为低不透明度、aria-hidden 的底部装饰，视觉冲击弱于大幅视差/缩放，故定为 low 而非 medium。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:a11y:gpa-point-no-outline:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "引文属实但结论被夸大且 WCAG 引用错误，故驳回。(1) 代码属实：style.css:387 确为 `.gpa-chart svg .gpa-point:focus-visible { outline: none; }`。(2) 但“缺少明确、可见的焦点提示”不成立：style.css:390-395 中 `.gpa-point:is(:hover,:focus-visible)` 组在聚焦时同时给出多项强可见反馈——穿过该点的水平/竖直虚线导引出现（opacity 0→.7，style.css:390）、命中圆点由 r=5（learning.html 中各 circle 均为 r=\"5\"）放大到 r=5.5 并加投影（style.css:391）、该点的 GPA 数值与学期标签由灰变 `--link` 蓝并放大（style.css:392-395）。虚线导引是几何形状变化而非仅颜色变化，色觉障碍用户也能凭线条位置判断当前焦点，因此并不存在“难以判断聚焦哪个数据点”。(3) WCAG 引用错误：2.4.11 是“Focus Not Obscured（焦点不被遮挡）”，与焦点指示强度无关；焦点指示强度对应的是 2.4.7（AA，聚焦可见，此处已满足）与 2.4.13 Focus Appearance（AAA）。故不构成所述 2.4.7/2.4.11 违规。(4) 并非疏漏：PROJECT_STATUS.md:21 明确记录“GPA 图表每学期的圆点、数值和学期标签联动……图表交互也支持键盘聚焦”，即此处刻意为悬停与键盘焦点复用同一套导引交互（:is(:hover,:focus-visible) 成对出现），是有意设计。综上，最多属“可用外描边替换”的风格偏好，非 medium 级可访问性缺陷。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:a11y:gpa-point-no-outline:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "发现只截取了 style.css:387 的 outline:none，却忽略了 390-395 行定义的焦点态实际同时触发三重可见反馈：.gpa-guide 十字准线整体出现（opacity .7，含横竖两条贯穿图表的虚线）、.gpa-point-dot 半径增至 5.5 并加投影（尺寸+阴影，非纯颜色）、.gpa-value/.gpa-term 文字变 var(--link) 且字号放大、加投影。键盘用户 Tab 到数据点时能明确看到准线、放大圆点与放大的标签，属于强多信号焦点提示，并不依赖颜色单一维度，因此 2.4.7/2.4.11 基本满足，发现描述的\"提示过弱\"与实情不符。其提出的修复也有技术问题：.gpa-point 是 SVG <g>，其子元素包含横跨 startX→endX 整幅图的导引线，对 <g> 加 outline 会按组的整体包围盒在整个图表外围画出巨大矩形，且 SVG <g> 的 outline 支持在各浏览器不一致，效果反而更差。对个人手作站点而言，作者显式选择用准线+圆点+文字作为焦点提示（与\"不要浮动式 hover 效果\"的克制风格一致），属设计取舍而非缺陷。建议仅在确有低视力用户反馈时再评估，例如给命中小圆 .gpa-hit 单独加高对比描边作为补充，而非改 <g> 的 outline。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:a11y:map-scroll-not-focusable:0",
+  "phase": "Verify",
+  "result": {
+   "refuted": false,
+   "reason": "无法推翻，引用的 file:line 均属实。travel.html:53 的 <div class=\"map-scroll\"> 确无 role/tabindex/aria-label；style.css:260 `.map-scroll{overflow-x:auto}` 且 :261/:263 子元素 min-width:650px，窄屏确实横向溢出；对比 learning.html:70 与 :74 的 .table-scroll 均带 role=\"region\"+tabindex=\"0\"+aria-label。全仓库 grep \"map-scroll\" 仅命中该 CSS 规则与 travel.html 的 div，无任何脚本或全局委派为其补充可聚焦性。AGENTS.md/PROJECT_STATUS.md 也无将此视为有意设计的记录（仅提到图表/GPA 的键盘支持）。唯一削弱点：travel.js:143 城市标记本身 role='button'/tabindex='0'，键盘可 Tab 进入并被动滚动，故并非完全阻断——但 finding 已明确承认\"只能依赖 Tab 到城市标记被动滚动\"，故不构成推翻。作为与表格处理统一的一致性/可达性改进，low 严重度准确。",
+   "corrected_severity": "low"
+  }
+ },
+ {
+  "label": "verify:a11y:map-scroll-not-focusable:1",
+  "phase": "Verify",
+  "result": {
+   "refuted": true,
+   "reason": "事实层面属实（.map-scroll 确无 role/tabindex，与 .table-scroll 不一致），但对真实读者几乎无影响，属一致性润色而非缺陷。关键反驳证据：1) travel.js:167-180 的 mountCityShortcuts 会为每个城市生成一个原生 <button>（textContent=城市名，click→openCityAlbum），这些按钮位于地图滚动容器之外、正常文档流中，键盘用户无需接触任何横向滚动即可打开任意城市相册——这是完整且主路径的键盘通道。2) 地图内的城市标记本身已可聚焦（travel.js:143 role='button' tabindex='0' aria-label，157 处 Enter/Space 触发 openCityAlbum），Tab 到标记时浏览器会自动滚动容器将其带入视野，因此“被动滚动”已足以操作全部城市。3) 唯一真正丢失的，是把地图滚来滚去纯为了看省界标签等装饰性视觉，这不影响任何功能。因此在窄屏键盘场景下，用户不会撞墙，找不到被阻断的操作。至于修复本身成本极低、不与作者约束（内容/顺序、明暗、响应式、a11y）冲突，但“值得与否”取决于对 table-scroll 一致性的偏好，属口味/打磨层面；按默认不确定即 refuted 的原则判为驳回。",
+   "corrected_severity": "low"
+  }
+ }
+]

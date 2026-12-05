@@ -6,11 +6,6 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["tools/preview.py"],
       "port": 8000
-    },
-    {
-      "name": "xhs-note-reference",
-      "url": "https://www.xiaohongshu.com",
-      "port": 443
     }
   ]
 }

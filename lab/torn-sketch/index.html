@@ -177,20 +177,28 @@
 
   <section>
     <h2><span class="num">C</span>实例 · 参数</h2>
-    <p>这几个是效果最敏感的旋钮，拖动即时生效，方便你直接定调。</p>
+    <p>这几个是效果最敏感的旋钮，拖动即时生效（松手约 0.2 秒后重算）。调到你觉得舒服为止，再点「复制当前参数」把数值发我，我把它们定成默认值。</p>
     <div class="tuner">
-      <label>线稿密度 <output id="out-density">5%</output>
-        <input type="range" id="in-density" min="1" max="14" step="0.5" value="5">
+      <label>线稿密度 <output id="out-density"></output>
+        <input type="range" id="in-density" min="1" max="10" step="0.2" value="2.8">
       </label>
-      <label>撕口大小 <output id="out-tear">100%</output>
-        <input type="range" id="in-tear" min="60" max="150" step="2" value="100">
+      <label>墨色深浅 <output id="out-ink"></output>
+        <input type="range" id="in-ink" min="40" max="110" step="2" value="82">
       </label>
-      <label>毛边强度 <output id="out-jag">100%</output>
-        <input type="range" id="in-jag" min="0" max="220" step="5" value="100">
+      <label>撕口大小 <output id="out-tear"></output>
+        <input type="range" id="in-tear" min="60" max="140" step="2" value="100">
       </label>
-      <label>纸质冷暖 <output id="out-tone">0</output>
+      <label>毛边强度 <output id="out-jag"></output>
+        <input type="range" id="in-jag" min="0" max="200" step="5" value="100">
+      </label>
+      <label>纸质冷暖 <output id="out-tone"></output>
         <input type="range" id="in-tone" min="-40" max="40" step="2" value="0">
       </label>
+    </div>
+    <div class="bar" style="margin:20px 0 0">
+      <button type="button" id="copy-params">复制当前参数</button>
+      <button type="button" id="reset-params">恢复默认</button>
+      <span class="hint" id="param-readout"></span>
     </div>
   </section>
 
@@ -231,11 +239,17 @@
 
   /* ---- 从真实相册里挑照片：标题 = note，地点 = 城市名 ---- */
   const HERO_PICKS = [
-    ['moscow', 0], ['qingdao', 0], ['nanjing', 0], ['harbin', 0], ['suzhou', 0], ['chongqing', 1]
+    ['chengde', 0],    // 避暑山庄，景色宜人
+    ['moscow', 24],    // 真正的红场
+    ['taian', 0],      // 五岳独尊
+    ['nanjing', 7],    // stay
+    ['huizhou', 0],    // 镌刻
+    ['changzhi', 3]    // 海的那边是什么
   ];
   const THUMB_PICKS = [
-    ['chengde', 0], ['langfang', 0], ['baotou', 0], ['wuhan', 0], ['tianjin', 0], ['shanghai', 0],
-    ['changchun', 0], ['huizhou', 0], ['shenzhen', 0], ['weihai', 0], ['taian', 0], ['jian', 0]
+    ['weihai', 0], ['changchun', 1], ['yancheng', 2], ['changbaishan', 1],
+    ['qingdao', 0], ['harbin', 1], ['langfang', 1], ['suzhou', 0],
+    ['tianjin', 0], ['baotou', 0], ['wuhan', 0], ['jian', 0]
   ];
 
   const albums = window.travelAlbums || {};
@@ -269,7 +283,6 @@
     const img = document.createElement('img');
     img.src = '../../' + photo.src;
     img.alt = (photo.note && photo.note !== '无') ? photo.note : album.name;
-    img.loading = 'lazy';
     img.decoding = 'async';
     img.dataset.paperTitle = title;
     img.dataset.paperPlace = place;
@@ -289,7 +302,7 @@
     return plates;
   }
 
-  let hero = fill('hero-stage', HERO_PICKS, '');
+  fill('hero-stage', HERO_PICKS, '');
   fill('thumb-stage', THUMB_PICKS, 'paper-plate--thumb');
 
   /* ---- 原图对照 ---- */
@@ -303,44 +316,64 @@
   /* ---- 换一批撕口 ---- */
   document.getElementById('retear').addEventListener('click', () => {
     document.querySelectorAll('[data-paper-sketch]').forEach(plate => {
-      plate.dataset.paperSeed = 'seed-' + Math.random().toString(36).slice(2);
-      plate.__sketchReady = false;
-      plate.__sketchSignature = null;
-      plate.__sketchInk = null;
+      window.PaperSketch.reseed(plate);
     });
-    window.PaperSketch.mount();
   });
 
-  /* ---- 参数微调：直接改 paper-sketch.js 暴露的常量不方便，这里用 CSS 过滤器做等价近似 ---- */
-  const density = document.getElementById('in-density');
-  const tear = document.getElementById('in-tear');
-  const jag = document.getElementById('in-jag');
-  const tone = document.getElementById('in-tone');
+  /* ---- 参数微调：改的是模块里的真实参数，不是 CSS 滤镜近似 ---- */
+  const DEFAULTS = { density: 2.8, ink: 82, tear: 100, jag: 100, tone: 0 };
+  const inputs = {
+    density: document.getElementById('in-density'),
+    ink: document.getElementById('in-ink'),
+    tear: document.getElementById('in-tear'),
+    jag: document.getElementById('in-jag'),
+    tone: document.getElementById('in-tone')
+  };
+  const readout = document.getElementById('param-readout');
+  let pending = null;
 
-  function syncTuning() {
-    document.getElementById('out-density').textContent = density.value + '%';
-    document.getElementById('out-tear').textContent = tear.value + '%';
-    document.getElementById('out-jag').textContent = jag.value + '%';
-    document.getElementById('out-tone').textContent = tone.value;
-
-    const contrast = (5 / Number(density.value)).toFixed(2);
-    const sat = (1 + Number(tone.value) / 100).toFixed(2);
-    const hue = (-Number(tone.value) * 0.25).toFixed(1);
-    document.querySelectorAll('.paper-plate__canvas').forEach(canvas => {
-      canvas.style.filter =
-        'drop-shadow(0 1px 7px rgb(74 52 28 / .55)) ' +
-        'contrast(' + contrast + ') saturate(' + sat + ') hue-rotate(' + hue + 'deg)';
-    });
+  function readOptions() {
+    return {
+      keepRatio: Number(inputs.density.value) / 100,
+      inkDensity: Number(inputs.ink.value) / 100,
+      tearScale: Number(inputs.tear.value) / 100,
+      jagScale: Number(inputs.jag.value) / 100,
+      warmth: Number(inputs.tone.value) / 40
+    };
   }
-  [density, tone].forEach(input => input.addEventListener('input', syncTuning));
-  [tear, jag].forEach(input => input.addEventListener('input', () => {
-    document.getElementById('out-tear').textContent = tear.value + '%';
-    document.getElementById('out-jag').textContent = jag.value + '%';
-  }));
-  syncTuning();
 
-  /* 换一批后重新套用当前微调 */
-  document.getElementById('retear').addEventListener('click', () => setTimeout(syncTuning, 60));
+  function paintReadout() {
+    document.getElementById('out-density').textContent = inputs.density.value + '%';
+    document.getElementById('out-ink').textContent = inputs.ink.value + '%';
+    document.getElementById('out-tear').textContent = inputs.tear.value + '%';
+    document.getElementById('out-jag').textContent = inputs.jag.value + '%';
+    document.getElementById('out-tone').textContent = inputs.tone.value;
+  }
+
+  function apply() {
+    paintReadout();
+    clearTimeout(pending);
+    pending = setTimeout(() => window.PaperSketch.setOptions(readOptions()), 200);
+  }
+
+  Object.values(inputs).forEach(input => input.addEventListener('input', apply));
+  paintReadout();
+
+  document.getElementById('reset-params').addEventListener('click', () => {
+    Object.entries(DEFAULTS).forEach(([key, value]) => { inputs[key].value = value; });
+    apply();
+    readout.textContent = '已恢复默认。';
+  });
+
+  document.getElementById('copy-params').addEventListener('click', async () => {
+    const text = 'PaperSketch.setOptions(' + JSON.stringify(readOptions(), null, 2) + ')';
+    try {
+      await navigator.clipboard.writeText(text);
+      readout.textContent = '已复制，贴在对话里发我就行。';
+    } catch (error) {
+      readout.textContent = text;
+    }
+  });
 }());
 </script>
 </body>
