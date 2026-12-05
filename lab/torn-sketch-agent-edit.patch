@@ -528,3 +528,917 @@ index db50155..104bc39 100644
      const scope = root || document;
      const plates = scope.querySelectorAll('[data-paper-sketch]');
      plates.forEach(enhance);
+diff --git a/lab/torn-sketch/PLAN.md b/lab/torn-sketch/PLAN.md
+index 059ebbc..773941e 100644
+--- a/lab/torn-sketch/PLAN.md
++++ b/lab/torn-sketch/PLAN.md
+@@ -1,8 +1,8 @@
+ # 撕纸线稿拼贴 · 方案
+ 
+-> 参考：小红书 @Vincent King👑《当token用不完的时候》（笔记 id `6a79ec050000000035014939`，2026-08-10）
+-> 参考图存在本目录 `ref/`，共 4 张；本目录 `index.html` 是可直接打开的实例页。
+-> **状态：方案 + 实验件。尚未接入 index / about / learning / travel 任何正式页面。**
++> 参考：小红书 @Vincent King👑《当token用不完的时候》（note id `6a79ec050000000035014939`，2026-08-10）
++> 参考图在 `ref/`，共 4 张；本目录 `index.html` 是展示间。
++> **状态：已接入足迹页的相册网格。模块本体在站点根目录 `paper-sketch.js` / `paper-sketch.css`。**
+ 
+ ---
+ 
+@@ -14,109 +14,148 @@
+ | --- | --- |
+ | 底 | 真实的**彩色照片** |
+ | 纸 | 米黄／象牙色**纸张**盖在上面，带轻微色斑和纤维颗粒 |
+-| 线稿 | 纸上画着**与照片同位置、同比例**的建筑线稿，细笔、蓝灰到墨黑的墨色，线条略有手绘抖动 |
++| 线稿 | 纸上画着**与照片同位置、同比例**的线稿，细笔、蓝灰到墨黑的墨色，线条略有手绘抖动 |
+ | 撕口 | 纸被**撕开一块**，粗糙的毛边，撕口里直接露出底下那张原彩照 |
+-| 小字 | 纸页上一组衬线小字：一行全大写的短句 + 一行更小的地点，如 `OUTWARD, SLOWLY` / `PANTHEON / PARIS` |
++| 小字 | 纸页上一组衬线小字：一行短句 + 一行更小的地点，如 `OUTWARD, SLOWLY` / `PANTHEON / PARIS` |
+ | 细节 | 撕口边缘的纤维茬、纸投在照片上的柔和阴影，构成"纸是浮着的"厚度感 |
+ 
+-手法上的关键：**线稿和照片是同一张图的两个版本，位置严丝合缝**，所以撕口里外能接上（参考图 4 的埃菲尔铁塔，线稿画到撕口边上，彩照从撕口里接着往下走）。
++手法上的关键：**线稿和照片是同一张图的两个版本，位置严丝合缝**，所以撕口里外能接上 —— 参考图 4 的埃菲尔铁塔，线稿画到撕口边上，彩照从撕口里接着往下走。
+ 
+ ---
+ 
+-## 2. 我选的实现路线
++## 2. 实现路线
+ 
+-原帖是逐张让 AI 画对位线稿。我们相册里有 200 多张照片，不可能逐张手绘，所以换成**全部现算**：
++原帖是逐张让 AI 画对位线稿。相册里有 190 多张照片，不可能逐张手绘，所以换成**全部现算**。
+ 
+ ### 2.1 线稿：Sobel 边缘检测
+ 
+-对每张照片跑一遍：
+-
+-1. 缩到最多 1600px，灰度化（`0.299R + 0.587G + 0.114B`）。
+-2. 两遍 3×3 盒式模糊 ≈ 一次高斯，先把照片的细颗粒抹掉，线才干净。
++1. 缩到最多 1200px，灰度化（`0.299R + 0.587G + 0.114B`）。
++2. **三遍 3×3 盒式模糊** ≈ 一次高斯，先把照片的细颗粒抹掉，线才干净。
+ 3. Sobel 算子求梯度模长。
+-4. **自适应阈值**：统计梯度直方图，只保留最强的约 5%。这一步是整个效果的关键——固定阈值在细节多的照片（树叶、人群）上会糊成一团墨，在天空这种平坦区域又会一条线都没有。
++4. **自适应阈值**：统计梯度直方图，只保留最强的约 4%。这一步是整个效果的关键 —— 固定阈值在细节多的照片（树叶、人群）上会糊成一团墨，在天空这种平坦区域又会一条线都没有。
+ 5. 3×3 支持度过滤掉孤立噪点。
+-6. 笔触抖动：用像素位置的正弦做低频扰动，让线有浓淡变化，看起来像笔画而不是机器描边。
++6. 笔触抖动：用像素位置的正弦做低频扰动，让线有浓淡变化。
+ 7. 按梯度强度在**浅蓝灰 `rgb(148 183 212)` → 深墨 `rgb(33 50 63)`** 之间插值上色。
+ 
+-结果按「图源 + 尺寸档（400px 一档）」缓存，同一张图在缩略图和大图之间复用。
++结果按「图源 + 尺寸档」缓存。
+ 
+-### 2.2 撕口：种子随机
++### 2.2 撕口：种子随机，但几何受约束
+ 
+-- 以 `src` 的哈希作种子（可用 `data-paper-seed` 覆盖），所以**同一张照片每次刷新撕口形状完全一样**，不会抖。
+-- 形状 = 偏边缘的落点 + 3~5 个谐波决定大形 + 两层高频正弦决定毛边，共 260 个点，用二次贝塞尔平滑连成闭合曲线。
+-- `data-sketch-label` 会标出撕口落在哪半边，小字自动躲到对面。
++- 以 `src` 的哈希作种子（`data-paper-seed` 可覆盖），**同一张照片每次刷新撕口形状完全一样**。
++- 形状 = 偏边缘的落点 + 3~5 个低次谐波决定大形 + 四个八度的高频项决定毛边 + 几处深豁口，共 **640 个点**，二次贝塞尔平滑连成闭合曲线。
++- **两道几何约束（踩过坑）：**
++  1. **半径必须恒正**。所有调制项的振幅之和要归一化到余量以内（谐波 ≤ 0.5、高频 ≤ 0.16、豁口 ≤ 0.2），再兜一层 `m ≥ 0.34`。否则半径跑到负数、曲线翻折自交，在 `evenodd` 裁剪下纸面会裂出一片片零碎的"照片补丁"。
++  2. **面积封顶**。用鞋带公式算撕口面积，超过整张纸的 42% 就把整条曲线朝落点按 `√(cap/area)` 收缩（曲线相对落点是星形的，面积按 k² 变）。
++- `data-sketch-label` 标出撕口落在哪半边，小字自动躲到对面。
+ 
+-### 2.3 纸张与厚度感
++### 2.3 纸张、对齐与厚度感
+ 
+-- 纸的区域 = `整块矩形 − 撕口`，用 canvas 的 **`evenodd` 裁剪**实现，所以撕口是真正挖空的，底下那张原彩照直接透出来（不需要给照片做任何裁剪）。
+-- 纸面 = 米色线性渐变 + 30 块柔和色斑 + 一张 128px 噪声图 `overlay` 上去当纤维。
+-- 撕口内侧画一道带模糊的暗描边，被裁剪吃掉一半，只剩内侧那道暗边 = 纸的投影。
+-- 撕口边缘叠 3 层错位抖动、粗细递减的米白描边 = 撕开的纤维茬。
++- 纸的区域 = `整块矩形 − 撕口`，用 canvas 的 **`evenodd` 裁剪**实现，撕口真正挖空，底下那张原彩照直接透出来。
++- **对齐（最关键的一处坑）**：线稿必须按 **`cover` 几何**铺到纸上 —— 和底层 `<img>` 的 `object-fit: cover` 用同一个 `coverRect()`。一开始线稿是直接拉伸铺满的，和裁切后的照片几何不一致，照片宽高比越偏离格子比例错位越明显，撕口内外就"接不上"。
++- 纸面 = 米色线性渐变 + 30 块柔和色斑 + 128px 噪声图 `overlay` 上去当纤维。
++- 撕口内侧一道带模糊的暗描边，被裁剪吃掉一半 → 纸的投影。
++- 撕口边缘：3 层错位抖动的米白描边打底，再撒 **最多 1100 根短纤维**（沿边取样，每点往外抻一根短线，多数压回纸面、少数探进撕口）→ 撕开的纤维茬。
+ - canvas 元素加 `drop-shadow`，影子顺着撕口落在照片上。
+-- 线稿用 `multiply` 混合模式压上去，墨和纸纤维会咬在一起。
++- 线稿用 `multiply` 混合压上去，墨和纸纤维咬在一起。
+ 
+ ### 2.4 小字排版
+ 
+-- 用 **容器查询单位 `cqi`** 控制字号，缩略图和大图共用一套 CSS，不靠 JS 算字号。
++- 用 **容器查询单位 `cqi`** 控字号，缩略图和大图共用一套 CSS。
+ - 衬线字体栈：`Georgia, "Times New Roman", "Songti SC", "SimSun", serif`，全大写 + 大字距。
+-- 内容直接取现有数据：**第一行 = `photo.note`，第二行 = 城市名**，不用新增任何字段。想更像原帖的英文短句，可以后续给照片对象加一个可选的 `tagline` 字段。
++- 内容直接取现有数据：**第一行 = `photo.note`（退了用城市/分区的 quote，再退用城市名），第二行 = 城市名**。
+ 
+-### 2.5 降级
++### 2.5 降级与健壮性
+ 
+-脚本没跑起来、或图片跨域导致 `getImageData` 抛错时，页面上就是一张普通彩照，不会出现空白块。
++- 脚本没跑、或图片跨域导致 `getImageData` 失败 → 页面上就是一张普通彩照，不会出现空白块。
++- 版面还没算出来时下一帧重试一次；尺寸变化由 `ResizeObserver` 驱动重画。
++- 元素被 `replaceChildren` 换掉后，`mount()` 会断开它们的观察器，不会越积越多。
+ 
+ ---
+ 
+ ## 3. 可调参数
+ 
+-模块暴露 `PaperSketch.setOptions()`，实例页 C 区有四个滑块直接连上去：
++`PaperSketch.setOptions()`，展示间 C 区有五个滑块直接连上去（拖动即时生效，松手约 0.2 秒重算）。
++
++**下面这套是 2026-12-06 用户自己拖出来的，已定为默认值：**
++
++```js
++PaperSketch.setOptions({
++  keepRatio: 0.04,    // 线稿密度
++  inkDensity: 0.66,   // 墨色深浅
++  tearScale: 1.4,     // 撕口大小
++  jagScale: 2,        // 毛边强度
++  warmth: 0           // 纸质冷暖
++})
++```
+ 
+ | 参数 | 默认 | 作用 |
+ | --- | --- | --- |
+-| `keepRatio` | `0.05` | 线稿密度。越小线越少越"高级"，越大越像素描底稿。改了会清线稿缓存重算。 |
+-| `tearScale` | `1` | 撕口大小倍率 |
+-| `jagScale` | `1` | 毛边强度倍率 |
++| `keepRatio` | `0.04` | 线稿密度。越小线越少越"高级"，越大越像素描底稿。改了会清线稿缓存重算。 |
++| `inkDensity` | `0.66` | 墨线压印强度 |
++| `tearScale` | `1.4` | 撕口大小倍率 |
++| `jagScale` | `2` | 毛边强度倍率 |
+ | `warmth` | `0` | 纸质冷暖：`-1` 冷灰，`+1` 琥珀 |
+-| `inkDensity` | `0.82` | 墨线压印强度 |
+ 
+-另有 `PaperSketch.reseed(el)` 换一个撕口形状（实例页有「换一批撕口」按钮）。
++另有 `PaperSketch.reseed(el)` 换一个撕口形状（展示间「换一批撕口」按钮）。
++调好后点展示间的**「复制当前参数」**，会把 `PaperSketch.setOptions({...})` 复制到剪贴板。
+ 
+ ---
+ 
+-## 4. 接在哪儿（待你定）
++## 4. 落点：足迹页的相册网格（3:4 竖版）
++
++翻相册时每一张缩略图都是一张纸片。整页风格最统一。
++
++**性能预算（实测，主线程）：**
++
++| 场景 | 单张 | 备注 |
++| --- | --- | --- |
++| 缩略图 150px（线稿档 240/480） | ~15–41 ms | 按元素实际像素自适应分档 |
++| 大图 390px（线稿档 960） | ~73 ms | |
+ 
+-按「像原帖 / 改动小」排序：
++莫斯科有 37 张 —— 一口气算完约 1.5 秒，会明显卡。所以模块内置三层防护：
+ 
+-1. **足迹页的相册大图**（推荐）—— 点开城市相册再点开一张照片时做成一张纸片。一屏一张、可左右翻，体验最接近原帖，且完全不动地图和相册网格。
+-2. **足迹页顶部一个展示栏** —— 地图上方加一条横向滚动的纸片。改动小、露面多，但照片是固定的那几张。
+-3. **相册网格的每一张** —— 风格最统一，但小尺寸下效果说服力最弱，而且一次要现算几十张线稿。
+-4. **首页首屏轮播** —— 冲击最大，但会明显改变全站气质。
++1. **懒渲染** —— `IntersectionObserver` + 500px 提前量，滚到附近才算线稿。没轮到的纸片就是一张普通照片，不会出现空白块。
++2. **线稿分辨率自适应** —— 按元素实际像素尺寸向上取 240px 档（上限 1200px）。小格子不再算 400px 的线稿，省 2～3 倍。
++3. **错峰队列** —— 一帧最多占用主线程 10ms，剩下的让给滚动和点击；优先用 `requestIdleCallback`，不支持时退回 `setTimeout`。
++
++**配合**：相册缩略图走 `thumbOf(photo)`（`assets/photos/<城市>/thumbs/<名字>.webp`，320×426，单张 9–31 KB，由 `tools/optimize-images.py --thumbs` 生成）。线稿正好以这张 320px 缩略图为源算 240px 档 —— 又快又够清晰。
+ 
+ ---
+ 
+-## 5. 已知限制 / 需要你判断的
++## 5. 已知限制
+ 
+-- **线稿是"照片描边"，不是手绘插画。** 原帖的线稿是 AI 单独画的（万神殿穹顶的同心弧、埃菲尔铁塔的樱花枝），比自动描边更有设计感。自动描边的好处是每张照片都有、风格统一、零人工；代价是复杂背景（树叶、人群、街景）的线条会比较碎。**复杂背景的照片建议只用手动挑出来的那几张。**
+-- **我无法自己看效果。** 这个安装没启用 Browser 预览，我没法截图验证，只能你打开看。
+-- **性能**：线稿在主线程现算，大图约 30–80ms／张。实例页 18 张会有一瞬间的卡顿。真要一次铺几十张，得改成 `OffscreenCanvas` + Worker，或者预生成线稿 PNG。
+-- **`file://` 打不开效果**：canvas 取像素受同源限制，必须走本地 HTTP（`python tools/preview.py`）。
++- **线稿是"照片描边"，不是手绘插画。** 原帖的线稿是 AI 单独画的（万神殿穹顶的同心弧、埃菲尔铁塔的樱花枝），比自动描边更有设计感。自动描边的好处是每张照片都有、风格统一、零人工；代价是复杂背景（树叶、人群、街景）的线条会比较碎。
++- **`jagScale` 不能无限加。** 纤维丝的长度是"贴着边的一小撮"，拉伸过头就变成照片上的白划痕。模块里已经把它乘上一个 `min(1.6, …)` 的软上限。
++- **大图查看器（`#photo-viewer`）没做。** 现在只有相册网格是纸片，点开的大图仍是原始照片。
++- **`file://` 打不开效果**：canvas 取像素受同源限制，必须走本地 HTTP。
+ 
+ ---
+ 
+-## 6. 文件清单
++## 6. 文件清单与打开方式
+ 
+ ```
++paper-sketch.js             效果模块，标记驱动（站点根目录）
++paper-sketch.css            组件样式（站点根目录）
+ lab/torn-sketch/
+-  index.html          实例页（必须用本地 HTTP 打开）
+-  paper-sketch.js     效果模块，标记驱动，约 460 行
+-  paper-sketch.css    组件样式
+-  PLAN.md             本文
+-  ref/
+-    reference-1.webp  罗马万神殿穹顶
+-    reference-2.webp  威尼斯圣母安康教堂
+-    reference-3.webp  圣彼得广场
+-    reference-4.webp  埃菲尔铁塔
++  index.html                展示间（必须用本地 HTTP 打开）
++  PLAN.md                   本文
++  ref/reference-1..4.webp   参考图
++```
++
++```powershell
++python tools/preview.py
+ ```
+ 
+-打开地址：`http://localhost:8000/lab/torn-sketch/`
++然后打开 `http://127.0.0.1:8000/lab/torn-sketch/`
++
++---
++
++## 7. 接入做法（已执行）
++
++1. 四个 HTML（`index/about/learning/travel`）各加一行，紧跟 `style.css` 之后：
++   `<link rel="stylesheet" href="paper-sketch.css?v=20261206-torn-sketch">`
++   —— 必须四个页面都加，因为 `site-navigation.js` 只换 `[data-page-content]`，**不会同步 head 里的样式表**。
++   —— 也必须排在 `style.css` 之后：`.album-grid img` 在 `style.css` 里写了 `aspect-ratio: 1`，同权重的 `.paper-plate > img` 靠源码顺序取胜。
++2. `travel.html` 加 `<script src="paper-sketch.js?v=20261206-torn-sketch" data-page-script defer></script>`，放在 `travel.js` 之前。
++3. `travel.js` 的 `appendPhotoButtons()`：给 `button` 加 `data-paper-sketch` + `class="paper-plate"`（不加 `--square`，要 3:4），给 `img` 写 `data-paper-title` / `data-paper-place`，循环后调 `window.PaperSketch?.mount(grid)`。
++4. 待验证：用内置 Browser 预览打开莫斯科（37 张），确认首屏不卡、滚动时纸片逐步出现、线稿与缩略图对齐。
+diff --git a/lab/torn-sketch/index.html b/lab/torn-sketch/index.html
+index ca8244e..e17a4a3 100644
+--- a/lab/torn-sketch/index.html
++++ b/lab/torn-sketch/index.html
+@@ -104,16 +104,16 @@
+     .card { padding: 18px 20px; border: 1px solid var(--lab-line); border-radius: 12px; background: var(--lab-panel); }
+     .card h3 { margin: 0 0 8px; font-size: 15px; }
+     .card p { margin: 0; color: var(--lab-muted); font-size: 13.5px; }
+-    .card[data-pick="best"] { border-color: var(--lab-accent); }
+-    .card[data-pick="best"] h3::after {
+-      content: "推荐";
+-      margin-left: 8px;
++    .card[data-pick] { border-color: var(--lab-accent); }
++    .card[data-pick]::after {
++      content: attr(data-pick-label);
++      display: inline-block;
++      margin-top: 10px;
+       padding: 1px 7px;
+       border-radius: 999px;
+       background: var(--lab-accent);
+       color: #1a1408;
+       font-size: 11px;
+-      vertical-align: 1px;
+     }
+ 
+     footer { margin-top: 70px; padding-top: 26px; border-top: 1px solid var(--lab-line); color: var(--lab-muted); font-size: 13px; }
+@@ -204,9 +204,9 @@
+ 
+   <section>
+     <h2><span class="num">D</span>落点选项</h2>
+-    <p>效果本身做好了以后，接在哪儿是另一件事。按"看起来最像原帖 / 改动最小"排：</p>
++    <p>效果本身做好了以后，接在哪儿是另一件事。下面是当初排的几个选项，<strong>已经定了：相册网格的每一张（3:4 竖版）</strong>。</p>
+     <div class="roadmap">
+-      <div class="card" data-pick="best">
++      <div class="card">
+         <h3>足迹页的相册大图</h3>
+         <p>点开城市相册、再点开一张照片时，把它做成这样一整张"纸片"。最接近原帖的体验（一屏一张、可以左右翻），也不动地图和相册网格。</p>
+       </div>
+@@ -214,9 +214,9 @@
+         <h3>足迹页顶部一个展示栏</h3>
+         <p>在地图上方加一条横向滚动的大纸片，挑几张最出片的照片。改动小、露面机会多，但照片是固定的那几张。</p>
+       </div>
+-      <div class="card">
++      <div class="card" data-pick="chosen" data-pick-label="已选 · 已接入">
+         <h3>相册网格的每一张</h3>
+-        <p>翻相册时每一张缩略图都是纸片。整页风格最统一，但小尺寸下这个效果的说服力最弱，而且一次性要现算几十张线稿。</p>
++        <p>翻相册时每一张缩略图都是纸片。整页风格最统一，格子用 3:4 竖版。小尺寸下效果最弱，所以靠懒渲染 + 自适应线稿分辨率 + 错峰队列把性能压住。</p>
+       </div>
+       <div class="card">
+         <h3>首页首屏轮播</h3>
+@@ -226,7 +226,8 @@
+   </section>
+ 
+   <footer>
+-    文件都在 <code>lab/torn-sketch/</code>：<code>paper-sketch.js</code>、<code>paper-sketch.css</code>、本页、<code>ref/</code> 参考图、<code>PLAN.md</code> 文字方案。<br>
++    模块本体在站点根目录：<code>paper-sketch.js</code>、<code>paper-sketch.css</code>，本页只是它的展示间。<br>
++    <code>ref/</code> 是参考图，<code>PLAN.md</code> 是文字方案。<br>
+     注意：本页必须用本地 HTTP 打开（<code>python tools/preview.py</code>），<code>file://</code> 下 canvas 取不到像素，会只剩原照。 · <a href="../../index.html">回首页</a>
+   </footer>
+ </div>
+diff --git a/lab/torn-sketch/paper-sketch.css b/lab/torn-sketch/paper-sketch.css
+new file mode 100644
+index 0000000..6638606
+--- /dev/null
++++ b/lab/torn-sketch/paper-sketch.css
+@@ -0,0 +1,102 @@
++/* 撕纸线稿拼贴 —— 组件样式
++ * 与 paper-sketch.js 配套。纸张与撕口都由 canvas 现算，
++ * 这里只负责版面：底板尺寸、原照铺满、canvas 叠层与投影、角落那种小字排版。
++ *
++ * 关键约定：容器保持 position:relative + overflow:hidden + aspect-ratio，
++ * canvas 的 drop-shadow 会顺着撕口投在底下那张原彩照上，从而有"纸是浮着的"厚度感。
++ */
++
++.paper-plate {
++  position: relative;
++  display: block;
++  margin: 0;
++  overflow: hidden;
++  aspect-ratio: 3 / 4;
++  border-radius: 2px;
++  background: #efe7d5;
++  container-type: inline-size;
++  -webkit-user-select: none;
++  user-select: none;
++}
++
++/* 底层的原彩照：脚本没跑起来时它就是全部内容 */
++.paper-plate > img {
++  position: absolute;
++  inset: 0;
++  display: block;
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++
++.paper-plate__canvas {
++  position: absolute;
++  z-index: 1;
++  inset: 0;
++  display: block;
++  width: 100%;
++  height: 100%;
++  pointer-events: none;
++  filter: drop-shadow(0 1px 7px rgb(74 52 28 / .55));
++}
++
++.paper-plate figcaption {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  padding: 0;
++  overflow: hidden;
++  clip-path: inset(50%);
++  white-space: nowrap;
++}
++
++/* 纸页上的小字：衬线、全大写、大字距，两行——一句短语＋一个地点 */
++.paper-plate__label {
++  position: absolute;
++  z-index: 2;
++  top: 8.5%;
++  left: 7.5%;
++  display: flex;
++  flex-direction: column;
++  gap: .52em;
++  max-width: 54%;
++  font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
++  text-transform: uppercase;
++  line-height: 1.45;
++  color: rgb(38 52 64 / .6);
++  text-shadow: 0 1px 0 rgb(255 255 255 / .45);
++  pointer-events: none;
++}
++
++.paper-plate__label em {
++  font-style: normal;
++  font-size: clamp(8px, 3.1cqi, 15px);
++  letter-spacing: .17em;
++}
++
++.paper-plate__label small {
++  font-size: clamp(6.5px, 2.2cqi, 10.5px);
++  letter-spacing: .22em;
++  color: rgb(38 52 64 / .48);
++}
++
++.paper-plate__label[hidden] { display: none; }
++
++/* 标签躲到撕口的对面 */
++.paper-plate[data-sketch-label="tr"] .paper-plate__label { left: auto; right: 7.5%; align-items: flex-end; text-align: right; }
++.paper-plate[data-sketch-label="br"] .paper-plate__label { top: auto; bottom: 8.5%; left: auto; right: 7.5%; align-items: flex-end; text-align: right; }
++.paper-plate[data-sketch-label="bl"] .paper-plate__label { top: auto; bottom: 8.5%; }
++
++/* 高对比度 / 省电场景：不放大效果，但保证文字仍可读 */
++@media (prefers-contrast: more) {
++  .paper-plate__label { color: rgb(28 38 48 / .92); }
++  .paper-plate__label small { color: rgb(28 38 48 / .8); }
++}
++
++/* 大尺寸版本：撕口、线稿、小字一起按比例放大 */
++.paper-plate--wide { aspect-ratio: 4 / 5; }
++.paper-plate--tall { aspect-ratio: 2 / 3; }
++.paper-plate--square { aspect-ratio: 1; }
++
++/* 一排缩略图时的紧凑版：小字更收敛，避免在小尺寸下糊成一团 */
++.paper-plate--thumb .paper-plate__label { top: 7%; left: 6.5%; gap: .4em; max-width: 62%; }
+diff --git a/lab/torn-sketch/paper-sketch.js b/lab/torn-sketch/paper-sketch.js
+new file mode 100644
+index 0000000..5069b27
+--- /dev/null
++++ b/lab/torn-sketch/paper-sketch.js
+@@ -0,0 +1,521 @@
++/* 撕纸线稿拼贴（torn-paper sketch）
++ *
++ * 把一张普通照片变成「米色纸张上同位置的墨线稿 + 撕开一道口子露出原彩照」的拼贴。
++ * 参考效果：小红书 Vincent King《当token用不完的时候》—— 把旧照扔给 AI，得到全新的照片。
++ *
++ * 技术上全部在 canvas 里现算，不依赖任何预先生成的素材：
++ *   1. 用 Sobel 边缘检测把原图变成"线稿"（自适应阈值 + 墨色渐变，缓存按图源复用）。
++ *   2. 用固定种子生成一条撕口轮廓（多谐波 + 高频毛边），同一张照片每次刷新形状一致。
++ *   3. 纸张区域 = 整块矩形减去撕口（evenodd），所以撕口里透出的是底下那张原彩照。
++ *
++ * 用法（标记驱动，零 API 调用也能用）：
++ *   <figure class="paper-plate" data-paper-sketch>
++ *     <img src="..." alt="..." data-paper-title="OUTWARD, SLOWLY" data-paper-place="PANTHEON / PARIS">
++ *   </figure>
++ *   <script src="paper-sketch.js" defer></script>
++ * 不写 data-paper-title / data-paper-place 时，模块会自己找 figcaption 里的文字当标题，找不到就留空。
++ *
++ * 在支持 canvas 的环境里，标签文字用 DOM 渲染（便于字体与无障碍）；脚本没跑起来时页面上就是一张普通彩照。
++ */
++(function () {
++  'use strict';
++
++  const INK_DARK = [33, 50, 63];
++  const INK_LIGHT = [148, 183, 212];
++  const FIBER_LIGHT = '#fdfaf1';
++  const SEAM_DARK = 'rgba(94, 72, 46, .38)';
++
++  /* 撕口落点预设：偏向边缘，让口子常常啃掉一角，更像真的撕开过 */
++  const TEAR_SPOTS = [
++    [0.30, 0.72], [0.72, 0.34], [0.34, 0.28], [0.70, 0.70],
++    [0.50, 0.84], [0.84, 0.50], [0.18, 0.46], [0.50, 0.16],
++    [0.62, 0.58], [0.38, 0.64], [0.26, 0.56], [0.68, 0.24]
++  ];
++
++  const NOISE_TILE = 128;
++  const SKETCH_BUCKET = 400;   // 线稿按 400px 分档缓存
++  const SKETCH_MAX = 1600;
++
++  const isCanvasNativeHeight = typeof HTMLCanvasElement !== 'undefined';
++
++  /* ------------------------------------------------------------------ 随机 */
++
++  function hash32(str) {
++    let h = 2166136261;
++    for (let i = 0; i < str.length; i += 1) {
++      h ^= str.charCodeAt(i);
++      h = Math.imul(h, 16777619);
++    }
++    return h >>> 0;
++  }
++
++  function makeRng(seed) {
++    let a = seed >>> 0;
++    return function next() {
++      a = (a + 0x6d2b79f5) | 0;
++      let t = Math.imul(a ^ (a >>> 15), 1 | a);
++      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
++      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
++    };
++  }
++
++  /* ------------------------------------------------------------ 线稿生成 */
++
++  const sketchCache = new Map();
++
++  function boxBlur(src, dst, w, h) {
++    for (let y = 0; y < h; y += 1) {
++      const row = y * w;
++      for (let x = 0; x < w; x += 1) {
++        let sum = 0;
++        let count = 0;
++        for (let dy = -1; dy <= 1; dy += 1) {
++          const yy = y + dy;
++          if (yy < 0 || yy >= h) continue;
++          for (let dx = -1; dx <= 1; dx += 1) {
++            const xx = x + dx;
++            if (xx < 0 || xx >= w) continue;
++            sum += src[yy * w + xx];
++            count += 1;
++          }
++        }
++        dst[row + x] = sum / count;
++      }
++    }
++  }
++
++  function buildSketch(img, targetW) {
++    const iw = img.naturalWidth;
++    const ih = img.naturalHeight;
++    if (!iw || !ih) return null;
++
++    const w = Math.max(4, Math.round(targetW));
++    const h = Math.max(4, Math.round(targetW * ih / iw));
++    const canvas = document.createElement('canvas');
++    canvas.width = w;
++    canvas.height = h;
++    const ctx = canvas.getContext('2d', { willReadFrequently: true });
++    if (!ctx) return null;
++
++    ctx.drawImage(img, 0, 0, w, h);
++    let source;
++    try {
++      source = ctx.getImageData(0, 0, w, h);
++    } catch (error) {
++      return null;   // 跨域图片会污染画布，此时保持原照降级
++    }
++
++    const total = w * h;
++    const data = source.data;
++    const grayA = new Float32Array(total);
++    for (let i = 0, j = 0; i < total; i += 1, j += 4) {
++      grayA[i] = (data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114) / 255;
++    }
++
++    let a = grayA;
++    let b = new Float32Array(total);
++    for (let pass = 0; pass < 2; pass += 1) {
++      boxBlur(a, b, w, h);
++      const swap = a;
++      a = b;
++      b = swap;
++    }
++    const gray = a;
++
++    /* Sobel：梯度模长归一化到 0..1（除以 4 覆盖绝大多数情况） */
++    const mag = new Float32Array(total);
++    const hist = new Uint32Array(257);
++    for (let y = 1; y < h - 1; y += 1) {
++      for (let x = 1; x < w - 1; x += 1) {
++        const i = y * w + x;
++        const tl = gray[i - w - 1];
++        const tc = gray[i - w];
++        const tr = gray[i - w + 1];
++        const ml = gray[i - 1];
++        const mr = gray[i + 1];
++        const bl = gray[i + w - 1];
++        const bc = gray[i + w];
++        const br = gray[i + w + 1];
++        const gx = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
++        const gy = (bl + 2 * bc + br) - (tl + 2 * tc + tr);
++        let m = Math.sqrt(gx * gx + gy * gy) / 4;
++        if (m > 1) m = 1;
++        mag[i] = m;
++        hist[(m * 256) | 0] += 1;
++      }
++    }
++
++    /* 自适应阈值：只保留最强的约 5% 梯度，避免细节照片变成一团墨 */
++    const keepRatio = 0.05;
++    const budget = total * keepRatio;
++    let acc = 0;
++    let hi = 1;
++    for (let bin = 256; bin >= 0; bin -= 1) {
++      acc += hist[bin];
++      if (acc > budget) { hi = bin / 256; break; }
++    }
++    hi = Math.max(hi, 0.035);
++    const lo = hi * 0.42;
++
++    const out = ctx.createImageData(w, h);
++    const od = out.data;
++    const span = hi - lo;
++    for (let y = 1; y < h - 1; y += 1) {
++      for (let x = 1; x < w - 1; x += 1) {
++        const i = y * w + x;
++        let t = (mag[i] - lo) / span;
++        if (t <= 0.05) continue;
++        if (t > 1) t = 1;
++
++        /* 孤立噪点抑制：3x3 内至少还要有一个够强的邻居 */
++        let support = 0;
++        if (mag[i - w] > lo) support += 1;
++        if (mag[i + w] > lo) support += 1;
++        if (mag[i - 1] > lo) support += 1;
++        if (mag[i + 1] > lo) support += 1;
++        if (support < 2) continue;
++
++        /* 笔触抖动：让线有浓淡变化，不像机器描边 */
++        const wobble = 0.74 + 0.26 * Math.abs(Math.sin(i * 0.00037 + (i % w) * 0.021));
++        const shaped = Math.pow(t, 0.78) * wobble;
++        const j = i * 4;
++        od[j] = INK_LIGHT[0] + (INK_DARK[0] - INK_LIGHT[0]) * shaped;
++        od[j + 1] = INK_LIGHT[1] + (INK_DARK[1] - INK_LIGHT[1]) * shaped;
++        od[j + 2] = INK_LIGHT[2] + (INK_DARK[2] - INK_LIGHT[2]) * shaped;
++        od[j + 3] = Math.min(255, shaped * 300);
++      }
++    }
++
++    const ink = document.createElement('canvas');
++    ink.width = w;
++    ink.height = h;
++    ink.getContext('2d').putImageData(out, 0, 0);
++    return ink;
++  }
++
++  function getSketch(img, targetW) {
++    const bucket = Math.min(SKETCH_MAX, Math.max(SKETCH_BUCKET, Math.ceil(targetW / SKETCH_BUCKET) * SKETCH_BUCKET));
++    const key = (img.currentSrc || img.src) + '|' + bucket;
++    if (sketchCache.has(key)) return sketchCache.get(key);
++    const promise = Promise.resolve()
++      .then(() => (img.decode ? img.decode().catch(() => {}) : undefined))
++      .then(() => buildSketch(img, bucket))
++      .catch(() => null);
++    sketchCache.set(key, promise);
++    return promise;
++  }
++
++  /* --------------------------------------------------------------- 纸张 */
++
++  let noiseTile = null;
++  function getNoiseTile() {
++    if (noiseTile) return noiseTile;
++    const canvas = document.createElement('canvas');
++    canvas.width = NOISE_TILE;
++    canvas.height = NOISE_TILE;
++    const ctx = canvas.getContext('2d');
++    const image = ctx.createImageData(NOISE_TILE, NOISE_TILE);
++    const rnd = makeRng(0x9e3779b9);
++    for (let i = 0; i < NOISE_TILE * NOISE_TILE; i += 1) {
++      const v = Math.round(128 + (rnd() - 0.5) * 84);
++      image.data[i * 4] = v;
++      image.data[i * 4 + 1] = v;
++      image.data[i * 4 + 2] = v;
++      image.data[i * 4 + 3] = 255;
++    }
++    ctx.putImageData(image, 0, 0);
++    noiseTile = canvas;
++    return canvas;
++  }
++
++  /* ------------------------------------------------------------- 几何 */
++
++  function coverRect(iw, ih, W, H) {
++    const scale = Math.max(W / iw, H / ih);
++    const w = iw * scale;
++    const h = ih * scale;
++    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
++  }
++
++  /* 撕口轮廓：多谐波决定大形，高频项决定毛边 */
++  function makeTearPoints(rnd, W, H) {
++    const spot = TEAR_SPOTS[Math.floor(rnd() * TEAR_SPOTS.length)];
++    const base = Math.min(W, H);
++    const rx = base * (0.34 + rnd() * 0.28);
++    const ry = base * (0.34 + rnd() * 0.28);
++    const harmonics = [];
++    const count = 3 + Math.floor(rnd() * 3);
++    for (let i = 0; i < count; i += 1) {
++      harmonics.push({
++        k: 1 + i + Math.floor(rnd() * 2),
++        a: (0.06 + rnd() * 0.42) / (i + 1),
++        p: rnd() * Math.PI * 2
++      });
++    }
++    const jagAmp = 0.012 + rnd() * 0.022;
++    const jagFreq = 15 + Math.floor(rnd() * 26);
++    const jagPhase = rnd() * Math.PI * 2;
++    const secondFreq = jagFreq + 7 + Math.floor(rnd() * 17);
++    const secondPhase = rnd() * Math.PI * 2;
++
++    const n = 260;
++    const points = [];
++    for (let i = 0; i < n; i += 1) {
++      const theta = i / n * Math.PI * 2;
++      let m = 1;
++      for (let k = 0; k < harmonics.length; k += 1) {
++        const h = harmonics[k];
++        m += h.a * Math.sin(h.k * theta + h.p);
++      }
++      m += jagAmp * Math.sin(jagFreq * theta + jagPhase);
++      m += jagAmp * 0.5 * Math.sin(secondFreq * theta + secondPhase);
++      points.push([
++        spot[0] * W + Math.cos(theta) * rx * m,
++        spot[1] * H + Math.sin(theta) * ry * m
++      ]);
++    }
++    return points;
++  }
++
++  function tracePath(ctx, points) {
++    const n = points.length;
++    const last = points[n - 1];
++    const first = points[0];
++    ctx.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
++    for (let i = 0; i < n; i += 1) {
++      const p = points[i];
++      const q = points[(i + 1) % n];
++      ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
++    }
++    ctx.closePath();
++  }
++
++  function jitterPoints(points, rnd, amp) {
++    return points.map(([x, y]) => [x + (rnd() - 0.5) * amp, y + (rnd() - 0.5) * amp]);
++  }
++
++  function tearBounds(points, W, H) {
++    let minX = W;
++    let maxX = 0;
++    let minY = H;
++    let maxY = 0;
++    points.forEach(([x, y]) => {
++      if (x < minX) minX = x;
++      if (x > maxX) maxX = x;
++      if (y < minY) minY = y;
++      if (y > maxY) maxY = y;
++    });
++    return {
++      minX: Math.max(0, minX) / W,
++      maxX: Math.min(W, maxX) / W,
++      minY: Math.max(0, minY) / H,
++      maxY: Math.min(H, maxY) / H,
++      cx: ((minX + maxX) / 2) / W,
++      cy: ((minY + maxY) / 2) / H
++    };
++  }
++
++  /* 撕口在哪半边，标签就躲到对面 */
++  function labelPlacement(bounds) {
++    const horizontal = bounds.cx < 0.5 ? 'r' : 'l';
++    const vertical = bounds.cy > 0.5 ? 't' : 'b';
++    return vertical + horizontal;
++  }
++
++  /* ------------------------------------------------------------- 绘制 */
++
++  function paintPlate(canvas, ink, points, W, H) {
++    const ctx = canvas.getContext('2d');
++    if (!ctx) return;
++    ctx.setTransform(1, 0, 0, 1, 0, 0);
++    ctx.clearRect(0, 0, W, H);
++
++    /* 1. 纸张（整块减去撕口） */
++    ctx.save();
++    ctx.beginPath();
++    ctx.rect(0, 0, W, H);
++    tracePath(ctx, points);
++    ctx.clip('evenodd');
++
++    const grad = ctx.createLinearGradient(0, 0, W * 0.35, H);
++    grad.addColorStop(0, '#f9f4e9');
++    grad.addColorStop(0.5, '#f1e9d6');
++    grad.addColorStop(1, '#e3d8bc');
++    ctx.fillStyle = grad;
++    ctx.fillRect(0, 0, W, H);
++
++    const rnd = makeRng(0x51ed2701);
++    for (let i = 0; i < 30; i += 1) {
++      const cx = rnd() * W;
++      const cy = rnd() * H;
++      const r = (0.12 + rnd() * 0.34) * Math.min(W, H);
++      const blot = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
++      blot.addColorStop(0, 'rgba(198, 176, 132, ' + (0.03 + rnd() * 0.05).toFixed(3) + ')');
++      blot.addColorStop(1, 'rgba(198, 176, 132, 0)');
++      ctx.fillStyle = blot;
++      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
++    }
++
++    ctx.globalCompositeOperation = 'overlay';
++    ctx.globalAlpha = 0.5;
++    ctx.fillStyle = ctx.createPattern(getNoiseTile(), 'repeat');
++    ctx.fillRect(0, 0, W, H);
++    ctx.globalAlpha = 1;
++    ctx.globalCompositeOperation = 'source-over';
++
++    /* 2. 线稿压在纸面上（multiply 让墨和纸的纤维咬在一起） */
++    if (ink) {
++      ctx.globalCompositeOperation = 'multiply';
++      ctx.globalAlpha = 0.82;
++      ctx.drawImage(ink, 0, 0, W, H);
++      ctx.globalAlpha = 1;
++      ctx.globalCompositeOperation = 'source-over';
++    }
++
++    /* 3. 撕口内侧的阴影：只在纸的内侧可见 */
++    ctx.save();
++    ctx.beginPath();
++    ctx.rect(0, 0, W, H);
++    tracePath(ctx, points);
++    ctx.clip('evenodd');
++    ctx.beginPath();
++    tracePath(ctx, points);
++    ctx.lineWidth = Math.max(3, W * 0.02);
++    ctx.strokeStyle = 'rgba(96, 72, 44, .16)';
++    ctx.shadowColor = 'rgba(88, 62, 34, .42)';
++    ctx.shadowBlur = Math.max(6, W * 0.022);
++    ctx.stroke();
++    ctx.restore();
++
++    ctx.restore();
++
++    /* 4. 撕口的纤维毛边：压在纸和照片的交界上 */
++    const fiberRnd = makeRng(0x2c1b3d57);
++    const passes = [
++      { amp: W * 0.014, width: Math.max(2.4, W * 0.0055), alpha: 0.34, color: FIBER_LIGHT },
++      { amp: W * 0.008, width: Math.max(1.5, W * 0.0032), alpha: 0.42, color: FIBER_LIGHT },
++      { amp: W * 0.004, width: Math.max(1, W * 0.0016), alpha: 0.3, color: FIBER_LIGHT }
++    ];
++    passes.forEach(pass => {
++      ctx.beginPath();
++      tracePath(ctx, jitterPoints(points, fiberRnd, pass.amp));
++      ctx.lineWidth = pass.width;
++      ctx.strokeStyle = pass.color;
++      ctx.globalAlpha = pass.alpha;
++      ctx.lineJoin = 'round';
++      ctx.stroke();
++    });
++
++    ctx.globalAlpha = 0.55;
++    ctx.beginPath();
++    tracePath(ctx, points);
++    ctx.lineWidth = Math.max(0.8, W * 0.0012);
++    ctx.strokeStyle = SEAM_DARK;
++    ctx.stroke();
++    ctx.globalAlpha = 1;
++  }
++
++  /* ------------------------------------------------------------- 挂载 */
++
++  function render(plate) {
++    const img = plate.querySelector('img');
++    const canvas = plate.__sketchCanvas;
++    if (!img || !canvas) return;
++
++    const box = plate.getBoundingClientRect();
++    const cssW = Math.max(1, Math.round(box.width));
++    const cssH = Math.max(1, Math.round(box.height));
++    if (!cssW || !cssH) return;
++
++    const dpr = Math.min(2, window.devicePixelRatio || 1);
++    const W = Math.round(cssW * dpr);
++    const H = Math.round(cssH * dpr);
++    const signature = W + 'x' + H;
++    if (plate.__sketchSignature === signature && canvas.width === W && canvas.height === H) return;
++    plate.__sketchSignature = signature;
++
++    canvas.width = W;
++    canvas.height = H;
++
++    const rnd = makeRng(plate.__sketchSeed);
++    const points = makeTearPoints(rnd, W, H);
++    plate.dataset.sketchLabel = labelPlacement(tearBounds(points, W, H));
++
++    plate.__sketchPoints = points;
++    paintPlate(canvas, plate.__sketchInk || null, points, W, H);
++
++    getSketch(img, W).then(ink => {
++      if (!ink || canvas !== plate.__sketchCanvas) return;
++      if (canvas.width !== W || canvas.height !== H) return;
++      plate.__sketchInk = ink;
++      paintPlate(canvas, ink, plate.__sketchPoints, W, H);
++      plate.classList.add('is-painted');
++    }).catch(() => {
++      plate.classList.add('is-painted');
++    });
++  }
++
++  function ensureLabel(plate, img) {
++    let label = plate.querySelector('.paper-plate__label');
++    if (!label) {
++      label = document.createElement('span');
++      label.className = 'paper-plate__label';
++      label.setAttribute('aria-hidden', 'true');
++      label.innerHTML = '<em></em><small></small>';
++      plate.appendChild(label);
++    }
++    const title = img.dataset.paperTitle || plate.dataset.paperTitle || '';
++    const place = img.dataset.paperPlace || plate.dataset.paperPlace || '';
++    const caption = plate.querySelector('figcaption');
++    const fallback = caption ? caption.textContent.trim() : '';
++    label.querySelector('em').textContent = title || fallback;
++    label.querySelector('small').textContent = place;
++    label.hidden = !(title || place);
++  }
++
++  function enhance(el) {
++    if (!isCanvasNativeHeight || !el || el.__sketchReady) return;
++    const img = el.querySelector('img');
++    if (!img) return;
++    el.__sketchReady = true;
++
++    const canvas = document.createElement('canvas');
++    canvas.className = 'paper-plate__canvas';
++    canvas.setAttribute('aria-hidden', 'true');
++    el.appendChild(canvas);
++    el.__sketchCanvas = canvas;
++    el.__sketchSeed = hash32(el.dataset.paperSeed || img.getAttribute('src') || String(Math.random()));
++    el.classList.add('is-sketch');
++
++    ensureLabel(el, img);
++
++    if (typeof ResizeObserver === 'function') {
++      const observer = new ResizeObserver(() => render(el));
++      observer.observe(el);
++      el.__sketchObserver = observer;
++    } else {
++      window.addEventListener('resize', () => render(el), { passive: true });
++    }
++
++    if (img.complete && img.naturalWidth) {
++      render(el);
++    } else {
++      img.addEventListener('load', () => render(el), { once: true });
++    }
++  }
++
++  function mount(root) {
++    const scope = root || document;
++    const plates = scope.querySelectorAll('[data-paper-sketch]');
++    plates.forEach(enhance);
++    return plates.length;
++  }
++
++  window.PaperSketch = { mount, render, enhance };
++
++  if (document.readyState === 'loading') {
++    document.addEventListener('DOMContentLoaded', () => mount(), { once: true });
++  } else {
++    mount();
++  }
++}());
