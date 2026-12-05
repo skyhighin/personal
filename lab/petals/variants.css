@@ -1,0 +1,486 @@
+/* ============================================================================
+   花瓣候选样式（2026-12-06，五个方向）
+
+   全部是在现有 .hero-drift span / ::before 结构上的纯 CSS 覆盖，不新增标记、不加 JS。
+   变量契约不变：--x --duration --delay --drift --petal-color --petal-opacity
+               --sway --speed-swing
+   想用哪一套：把对应那一段整体替换 home.css 里 .hero-drift 相关的那几行。
+   对比页：lab/petals/index.html（http://127.0.0.1:8000/lab/petals/）
+
+   用户 2026-12-06 的反馈：五套里最中意第一套「写实薄花瓣」，但决定先不改，
+   样式存在这里备用。
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   方案 1 · 写实薄花瓣   [realistic-thin-petal]
+
+   把花瓣从「一块硬边粉色色块」改成一片真的薄花瓣：用八值不对称圆角捏出上窄下阔、一侧更鼓的柔软轮廓；三层背景（瓣尖受光高光 + 瓣根到瓣尖的冷暖渐变 + 保留 --petal-color 作半透明底色）做出一片花瓣该有的透光与厚薄；再用内阴影在受光侧描一线反光、在背光侧收一道卷边，让边缘「立」起来。全部是静态的 background/border-radius/box-shadow，不碰现有动画、不加 JS、不动标记。
+
+   为什么更好：
+   现方案（第 33–69 行）是单色填充 + #home-petal-5 硬边裁剪 + 粉色光晕 drop-shadow，外加小瓣的 blur(0.5px)，所以在照片上看起来像「一团发亮的粉色圆角块」而不是花瓣——这正是「有点丑」的来源。新方案用轮廓和内阴影制造立体与厚薄感，靠「白描边 + 暗侧卷边」这对反差，在亮底照片与暗底照片、浅色与深色主题下都能保持轮廓（亮处靠暗侧边收口、暗处靠亮侧反光透亮）；同时删掉 blur、把粉色光晕换成中性极轻投影，顺带减轻 36 个元素的滤镜开销并消除滚动重绘闪烁隐患。而且 clip-path 的 inset 阴影贴的是矩形边框、视觉上不贴合轮廓，border-radius 的内阴影会沿着圆角轮廓走，恰好是「花瓣厚边」该有的样子——这是选它而不是继续用 SVG 路径的关键。零标记改动，--x/--duration/--delay/--drift/--petal-color/--petal-opacity/--sway/--speed-swing 契约全部照常工作。
+
+   形状：不对称椭圆薄瓣：上窄下阔、一侧更鼓，瓣尖一抹高光、背光侧一道卷边，半透明能看到底图
+
+   风险：
+   1) 完全放弃了现有 SVG 路径 #home-petal-5，改成八值圆角——若作者其实喜欢那个带缺口的剪影，这是取舍点；我判断去掉硬缺口更像真花瓣，但这是品味选择。2) 最小的一档（9×15px）太小，渐变和内阴影基本看不出来，只是不再发糊；若想让细节读得出，可把最小档提到约 11×17。3) 去掉了原粉色光晕，改中性投影，花瓣会比现在「安静」很多——方向上是好事，但如果作者想要更明显的存在感，可把 --petal-rim 从 .55 提到 .7。4) 依赖 color-mix() 与八值 border-radius，二者在站点里已大量使用，兼容性无新增风险。5) 用了 border-radius 后 inset 阴影贴合轮廓（这是优点），但也意味着若以后想恢复硬缺口剪影，就得分层叠加而不是单纯换回 clip-path。6) 仍保留每片一个 drop-shadow 滤镜（与现状同等数量、半径更小），若要彻底零滤镜可整条删掉 filter。
+   --------------------------------------------------------------------------- */
+
+/* =====================================================================
+   花瓣 · 写实薄花瓣
+   替换 home.css 第 33–69 行（.hero-drift span 起、到 nth-child(3n+2) 止）。
+   只改视觉：轮廓、渐变、内阴影；动画名、nth-child 的受力/尺寸逻辑、
+   --x/--duration/--delay/--drift/--petal-color/--petal-opacity/--sway/
+   --speed-swing 契约与 prefers-reduced-motion 段落都不动。
+   index/about/learning/travel 四个页面无需改动，无需新增标记；
+   各页 <clipPath id="home-petal-5"> 变为未引用（保留无害）。
+   ===================================================================== */
+
+/* 厚度与反光的两个内部令牌，可被逐片覆盖，不属于必填契约 */
+.hero-drift {
+  --petal-shade: rgb(150 92 122 / .30);   /* 背光侧卷边的暖灰玫瑰 */
+  --petal-rim: rgb(255 255 255 / .55);    /* 受光侧那一线反光 */
+}
+
+.hero-drift span {
+  --petal-color: rgb(247 226 236 / .80);
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 13px;
+  height: 21px;
+  /* 落地感：中性极轻投影，替掉原来的粉色光晕（不再发光） */
+  filter: drop-shadow(0 2px 3px rgb(28 14 22 / .20));
+}
+
+.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* 不对称椭圆：上窄下阔、右上更鼓，先立住「花瓣」而不是「色块」 */
+  border-radius: 64% 36% 48% 52% / 80% 68% 32% 20%;
+  background:
+    /* ① 瓣尖受光高光 */
+    radial-gradient(125% 95% at 30% 16%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 54%),
+    /* ② 瓣根偏深、瓣尖偏淡的冷暖过渡，中间透出底色 */
+    linear-gradient(158deg,
+      rgb(255 255 255 / .10) 0%,
+      rgb(255 255 255 / 0) 40%,
+      var(--petal-shade) 100%),
+    /* ③ 半透明底色，保留契约变量与逐片变色 */
+    var(--petal-color);
+  box-shadow:
+    /* 亮侧薄边：受光处一线反光，暗底上负责「透亮」 */
+    inset 0 0 0 .6px var(--petal-rim),
+    inset 1px 1.5px 1.5px rgb(255 255 255 / .28),
+    /* 暗侧卷边：背光处收口，亮底上负责「有轮廓」 */
+    inset -1.5px -2px 3px var(--petal-shade),
+    /* 瓣根压深：底部略沉，做出厚薄而不是一片平色 */
+    inset 0 -3px 5px -2px color-mix(in srgb, var(--petal-shade) 80%, transparent);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+
+/* 受力方向（保留原逻辑） */
+.hero-drift span:nth-child(2n) { --sway: -15px; }
+.hero-drift span:nth-child(5n) { --sway: 23px; }
+.hero-drift span:nth-child(7n) { --sway: -21px; }
+.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+
+/* 轮廓四款：镜像 / 尖瓣 / 圆瓣 + 默认款，打散「同一个形状复制 36 次」 */
+.hero-drift span:nth-child(4n)::before {
+  border-radius: 36% 64% 52% 48% / 68% 80% 20% 32%;
+  background:
+    radial-gradient(125% 95% at 70% 16%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 54%),
+    linear-gradient(202deg,
+      rgb(255 255 255 / .10) 0%,
+      rgb(255 255 255 / 0) 40%,
+      var(--petal-shade) 100%),
+    var(--petal-color);
+}
+.hero-drift span:nth-child(4n+2)::before {
+  border-radius: 58% 42% 60% 40% / 86% 76% 24% 14%;
+  --petal-shade: rgb(168 96 132 / .34);
+}
+.hero-drift span:nth-child(4n+3)::before {
+  border-radius: 72% 28% 40% 60% / 68% 72% 30% 32%;
+  --petal-shade: rgb(132 86 112 / .26);
+}
+
+/* 冷暖四色，仍写进 --petal-color，逐片色调略有差异 */
+.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 242 247 / .82); }
+.hero-drift span:nth-child(4n+2) { --petal-color: rgb(242 213 227 / .76); }
+.hero-drift span:nth-child(4n+3) { --petal-color: rgb(249 235 243 / .80); }
+
+/* 尺寸层级：沿用用户撤销后的现有档位，仅删去原小瓣的 blur(0.5px) */
+.hero-drift span:nth-child(5n) { width: 20px; height: 33px; }
+.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 9px; height: 15px; }
+
+/* 深色主题：底图更暗，略抬亮侧反光、加重一点暗侧，避免整片发灰 */
+:root[data-theme="dark"] .hero-drift {
+  --petal-shade: rgb(120 70 96 / .34);
+  --petal-rim: rgb(255 255 255 / .62);
+}
+:root[data-theme="dark"] .hero-drift span {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / .28));
+}
+
+/* prefers-reduced-motion 段落无需改动：它只替换 ::before 的 animation-name，
+   本方案的静态外观在慢速旋转/摆动下照样成立。 */
+
+
+/* ---------------------------------------------------------------------------
+   方案 2 · 方向二 · 星屑光点   [geo-lightseed]
+
+   把「花瓣」这个拟物概念整个换掉：不再有瓣形，而是一层极小的柔光尘埃（3–9px 的软边圆点）在缓缓下落，其中约六分之一拉成 1.6×10px 的细光丝。圆点用「亮核 + 极淡冷灰晕圈」双层 radial-gradient 代替原来的粉色实心 clip-path：暗照片上读作一点微光，亮照片上靠那圈柔灰把形状立住，两种底片都成立。颜色只做暖白/琥珀/冷蓝/浅玫瑰四种色温微差，靠大小级差与色温差拉开层次，而不是靠形状。运动沿用原有下落 / 旋转 / 摆动 / 速度起伏（跨页共享时钟），只把摆动幅度整体收小。
+
+   为什么更好：
+   现在的花瓣是 13–33px 的粉色实心瓣，clip-path 加 8px 粉色 drop-shadow，面积大、饱和度高、像贴纸，在克制玻璃面板与三层波浪的页面里最跳也最假。新方案把它降成「光点级」尺度：36 个元素占屏面积约为原来的 1/5，不再有可辨认的拟物轮廓，只留下一点点暖光和细丝在动——正好接住你认可的 Apple 液态玻璃那种「有东西在呼吸、但不抢内容」的克制感。同时去掉了 36 个元素上的 drop-shadow 滤镜（原来的发光靠滤镜，现在把柔和度烘进 radial-gradient），perf 更省、也不再有滚动时滤镜重绘的风险。
+
+   形状：极小柔光圆点（3–9px）为主，约 1/6 是 1.6×10px 的细光丝；亮核 + 淡灰柔晕，无拟物瓣形。
+
+   风险：
+   1) 亮度依赖：元素 opacity 由 petal-motion.js 控制在 0.42 上下，光点本身很小，在最亮的正午照片中央可能偏淡；已用「淡灰晕圈」兜底，但如果你觉得亮照片上几乎看不见，最省事的调整是把晕圈那层的 rgb(96 72 90 / .30) 提到 .38，或把基色 --petal-color 的白核 alpha 提高到 1。2) 细光丝宽 1.6px 属亚像素，不同缩放/DPR 下粗细观感略有差异；若某块屏显得发虚，改成 2px 即可。3) 圆点沿用 hero-petal-sway 里 scale .35–1 的横向缩放（原本是模拟花瓣翻面），对圆点会读成忽宽忽窄的「眨眼」；我在小点上可接受，若你觉得碎，可以把该关键帧的极端值收到 .6 左右（这属于动同一条 hero-petal-sway 关键帧，四个页面会一起变）。4) 摆动幅度我整体收小了，若嫌太安静，把 :nth-child(5n)/(7n) 的 --sway 调回 20px 一档即可。
+   --------------------------------------------------------------------------- */
+
+/* ===================================================================
+   方向二 · 极简几何 —— 星屑光点（替换 home.css 第 33–69 行）
+   把 .hero-drift span / ::before 及其全部 nth-child 摆动·颜色·尺寸规则
+   换成一组极小柔光尘埃：主体 3–9px 软边圆点，少数为 1.6×10px 细光丝。
+   变量契约不变：--x --duration --delay --drift --petal-color
+   --petal-opacity --sway --speed-swing 全部照旧生效。
+   第 71–82 行响应式数量规则与 hero-* 关键帧不动。
+   =================================================================== */
+.hero-drift span {
+  --petal-color: rgb(255 251 253 / .95);   /* 暖白光核 */
+  --sway: 10px;
+  position: absolute;
+  top: -10%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 5px;
+  height: 5px;
+}
+.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* 第一层：亮核（暗底片上是一点微光）。第二层：极淡冷灰晕圈（亮底片上立住形状）。
+     双层都烘在渐变里，故不依赖 filter，36 个元素更省。 */
+  background:
+    radial-gradient(circle at 50% 46%,
+      #fff 0 26%,
+      color-mix(in srgb, var(--petal-color) 82%, transparent) 46%,
+      transparent 74%),
+    radial-gradient(circle at 50% 50%,
+      transparent 0 52%,
+      rgb(96 72 90 / .30) 80%,
+      transparent 100%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+/* 左右摆动幅度：保留原来的节奏骨架，整体收小，星光不像花瓣那样大幅横甩 */
+.hero-drift span:nth-child(2n) { --sway: -9px; }
+.hero-drift span:nth-child(5n) { --sway: 16px; }
+.hero-drift span:nth-child(7n) { --sway: -15px; }
+.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+/* 冷暖微差：同一种「光」的四种色温，避免整片同色 */
+.hero-drift span:nth-child(4n)   { --petal-color: rgb(255 246 232 / .92); }  /* 琥珀 */
+.hero-drift span:nth-child(4n+2) { --petal-color: rgb(238 245 255 / .92); }  /* 冷蓝 */
+.hero-drift span:nth-child(4n+3) { --petal-color: rgb(255 240 247 / .94); }  /* 浅玫瑰 */
+/* 大小级差：用 :where() 压低这些规则的优先级，
+   让后面的「细光丝」规则能稳定地覆盖到重叠的序数。 */
+.hero-drift span:where(:nth-child(5n)) { width: 9px; height: 9px; }               /* 大点，最少 */
+.hero-drift span:where(:nth-child(3n):not(:nth-child(5n))) { width: 6px; height: 6px; }  /* 中点 */
+.hero-drift span:where(:nth-child(3n+2):not(:nth-child(5n))) { width: 3px; height: 3px; } /* 小点，最多 */
+/* 少数细光丝：拉长的柔光，旋转时会有断续的微亮，给整片光点一点方向感 */
+.hero-drift span:nth-child(6n) { width: 1.6px; height: 10px; }
+
+
+/* ---------------------------------------------------------------------------
+   方案 3 · 樱花缺口瓣 · 翻面   [sakura-notch-flip]
+
+   把每片花瓣重做成真正的樱花缺口瓣：顶端两瓣之间一个清晰的 V 形缺口（一眼可辨的樱花特征），正面是半透明、带左上高光的淡粉玻璃瓣、朝基部渐深；摆动时偶尔侧立翻面（scale 越过 0 转负），同时把填充色切到更饱和的深玫瑰色，露出花瓣背面。它替换现在这套「无缺口、单色填充」的 SVG 剪影花瓣。
+
+   为什么更好：
+   现在这版花瓣难看，根子在两处：形状是 #home-petal-5 那个没有缺口的圆头泪滴，色是 --petal-color 一片死平的淡粉——压在亮照片上没有明暗、看不出结构，压在暗照片上也只是一块糊。新版做了三件它没做的事，而且都不动 markup、不动 JS：① 用 CSS clip-path: polygon()（百分比，随每片尺寸自动缩放）做出樱花缺口，替换 .hero-drift span::before 里的 clip-path: url(#home-petal-5)——原来的 SVG 剪影没有任何缺口，去掉它才能有樱花识别度；② 用 background-color + 三层 background-image（135° 玻璃高光 / 中上部暖晕 / 基部深玫瑰）替换原来的 background: var(--petal-color) 平涂，亮照片上靠基部深色与暗色描边立住，暗照片上靠淡粉正面跳出来，深浅主题都成立，也和刚改的液态玻璃面板同一种语言；③ 重写 @keyframes hero-petal-sway，在左右摆动里叠一次真实翻面：scale 从 1 收到极小再转负（侧立瞬间几乎不可见的宽度），并同步把 background-color 切到新增变量 --petal-back（背面深粉），这才叫「翻面露出背面更深的颜色」，而不是旧版那种只把横向压扁的假翻面（.55 1 / .35 1）。同时把 filter 从 8px 粉光换成 1.5px 深色投影，更省、也更贴合克制的色调。改动集中在 .hero-drift span、.hero-drift span::before、四条 nth-child 颜色/尺寸规则、hero-petal-sway 与 hero-petal-sway-gentle 两条关键帧；--x/--duration/--delay/--drift/--petal-color/--petal-opacity/--sway/--speed-swing 契约与 petal-motion.js 全部不变。
+
+   形状：顶端两瓣夹一个 V 形缺口的樱花瓣；上缘宽圆、向下收成窄基部，半透明玻璃粉、基部更深，摆动中偶尔侧立翻面露出深玫瑰背面。
+
+   风险：
+   ① polygon 是折线，20px 宽处边缘约 1px 的直面，放大看有轻微棱角——在这个尺寸基本看不出，但如果你要更大花瓣会显形，届时可把点再加密。② 翻面用 scale 转负，部分旧版 GPU 在 fixed 层里对难负缩放 + clip-path + drop-shadow 的合成偶尔会有锯齿；petal-motion 的 spin 也在这片元素上，若你实测看到跳动，把 sway 里的翻面单独拆成一条 animation 最稳。③ 动画 background-color 会在翻面的几秒窗口内触发重绘（只有颜色层、只在 36 个小元素上），不是纯合成属性，但窗口短、面积小，应可接受；若在意，可把它换成给背面单独一层、只动 opacity。④ 深玫瑰基部压暗照片时会不会太重、36 片整体翻面频率会不会偏闹，都需要你亲眼定夺——嫌闹就把 --sway-duration 拉长，或只让 nth-child(3n) 那批翻面。⑤ 本次按约束没开浏览器验证，形状/配色以你实际观感为准。
+   --------------------------------------------------------------------------- */
+
+/* ─────────────────────────────────────────────────────────
+   樱花缺口瓣 · 翻面
+   替换三条：.hero-drift span::before（background / clip-path）、
+   @keyframes hero-petal-sway、@keyframes hero-petal-sway-gentle；
+   并给 .hero-drift span 补一个 --petal-back，给 nth-child 配色补背面色。
+   其余 nth-child 摆动/反向规则（2n、5n、7n、7n::before）保持不变。
+   ───────────────────────────────────────────────────────── */
+
+.hero-drift span {
+  --petal-color: rgb(248 228 238 / .78);
+  --petal-back:  rgb(211 122 158 / .85);   /* 翻面时露出的背面：更饱和的深玫瑰粉 */
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 13px;
+  height: 21px;
+  filter: drop-shadow(0 1px 1.5px rgb(92 28 50 / .34));
+}
+
+.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* 平涂 → 玻璃质三层：左上高光 / 中上暖晕 / 基部深玫瑰 */
+  background-color: var(--petal-color);
+  background-image:
+    linear-gradient(138deg,
+      rgb(255 255 255 / .6) 0%,
+      rgb(255 255 255 / .1) 20%,
+      rgb(255 255 255 / 0) 44%),
+    radial-gradient(72% 58% at 62% 32%, rgb(255 214 230 / .5), transparent 74%),
+    radial-gradient(128% 86% at 50% 118%, rgb(176 74 116 / .46), transparent 60%);
+  /* 樱花缺口瓣：顶端双瓣 + V 形缺口，宽圆上缘收成窄基部（百分比随尺寸缩放） */
+  clip-path: polygon(
+    50% 24%, 28% 7%, 14% 11%, 5% 24%, 2% 42%, 3% 60%,
+    9% 77%, 20% 90%, 34% 97%, 50% 99%, 66% 97%, 80% 90%,
+    91% 77%, 97% 60%, 98% 42%, 95% 24%, 86% 11%, 72% 7%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+
+/* 尺寸分级不变，前色分级保留，只各配一个背面深色 */
+.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .84); --petal-back: rgb(226 156 184 / .82); }
+.hero-drift span:nth-child(4n+2) { --petal-color: rgb(244 218 232 / .75); --petal-back: rgb(203 112 150 / .86); }
+.hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .8);  --petal-back: rgb(218 140 172 / .84); }
+.hero-drift span:nth-child(5n)   { width: 20px; height: 33px; }
+.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) {
+  width: 9px; height: 15px;
+  filter: drop-shadow(0 0 4px rgb(255 190 210 / .3)) opacity(.6);   /* 去掉了 blur */
+}
+
+/* 摆动 = 左右平移 + 一次真实翻面：
+   scale 收到 ~.16（侧立）后转负，越过 0 的瞬间花瓣几乎不可见，
+   同时 background-color 切到 --petal-back，回程再切回正面。 */
+@keyframes hero-petal-sway {
+  0%, 100% { translate: 0 0;                             scale: .92 1;  background-color: var(--petal-color); }
+  14%      { translate: var(--sway) 0;                   scale: .66 1;  background-color: var(--petal-color); }
+  30%      { translate: calc(var(--sway) * .45) 0;       scale: 1 1;    background-color: var(--petal-color); }
+  38%      { translate: calc(var(--sway) * .2) 0;        scale: .16 1;  background-color: var(--petal-color); }
+  41%      { translate: calc(var(--sway) * .05) 0;       scale: -.42 1; background-color: var(--petal-back); }
+  50%      { translate: calc(0px - var(--sway) * .7) 0;  scale: -.92 1; background-color: var(--petal-back); }
+  57%      { translate: calc(0px - var(--sway) * .95) 0; scale: -.28 1; background-color: var(--petal-back); }
+  60%      { translate: calc(0px - var(--sway)) 0;       scale: .2 1;   background-color: var(--petal-color); }
+  74%      { translate: calc(0px - var(--sway) * .5) 0;  scale: .9 1;   background-color: var(--petal-color); }
+  88%      { translate: calc(var(--sway) * .5) 0;        scale: 1 1;    background-color: var(--petal-color); }
+}
+
+/* 减少动画偏好：只留极轻的横向呼吸，不翻面、不变色（正面色来自基规则） */
+@keyframes hero-petal-sway-gentle {
+  0%, 100% { translate: 0 0;                      scale: .92 1; }
+  50%      { translate: calc(var(--sway) / 2) 0;  scale: .78 1; }
+}
+
+
+/* ---------------------------------------------------------------------------
+   方案 4 · 柳叶晶片   [willow-sliver]
+
+   把花瓣从圆胖的团块换成细长的柳叶状晶片：一个尖头尖尾、中间微微弓起、长宽比约 1:8 的薄片。细长形状在下落时旋转扫过的幅度大得多（尖端画出一整圈），看起来像被风吹着的叶子或一片薄玻璃在翻面，而不是一团粉色的点。填充改用「一道白色高光 + 两侧边缘暗色 + 尖端偏深玫瑰」的多层渐变，做出液态玻璃那种半透明、有薄厚感的质感。
+
+   为什么更好：
+   现在这版是 #home-petal-5 那个左右鼓出的圆胖团块，长宽比只有约 1:1.6，挤在一起时像一团团粉点，缺少方向感和「飘」的感觉——这正是「有点丑」的来源。柳叶晶片把长宽比拉到约 1:8，旋转时尖端扫出的轨迹比现在大数倍，动态立刻读得出「风的形状」；配合已有 hero-petal-sway 里 scale x 压扁到 .35 的关键帧，薄片会周期性转成一根几乎透明的亮线再张开，像玻璃反光一闪，正好呼应作者认可的克制液态玻璃方向。渐变高光和两侧暗边让它压在亮照片上不会糊掉、压在暗照片上又有珠光，比单色填充在任何背景上都更立体。视觉上它缩小了「花瓣」的存在感，只留一层细碎的、会闪的飘落物，比现在更收敛、更高级，但不抢波浪和内容面板的戏。
+
+   形状：尖头尖尾、微微弓起的细长柳叶薄片，长宽比约 1:8，带一道白色高光与深玫瑰尖边
+
+   风险：
+   1) 细长形状对「太瘦看不清」敏感：若在某张背景图上觉得几乎看不见，把 base 的 width 从 10px 提到 11–12px，或把 --petal-color 末尾的透明度由 .72 提到 .8 即可，不影响其它机制。2) 高光层加在低透明底色上会让整体不透明度略升；若觉得亮照片上偏抢眼，把第一层白色的 .60 降到 .45。3) 我用 10 个点的 clip-path polygon 拟合曲线，极近距离看尖端是直线段而非光滑弧——在这个尺寸下不可见，但若追求绝对圆滑需要改用新的 SVG <clipPath>（会动到 markup，本方案刻意避开）。4) 换掉 url(#home-petal-5) 后 index.html 里那段 SVG def 变成无用代码，可留可删，留着无副作用。
+   --------------------------------------------------------------------------- */
+
+.hero-drift span {
+  --petal-color: rgb(246 224 236 / .72);
+  --sway: 14px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 10px;
+  height: 45px;
+  filter: drop-shadow(0 1px 5px rgb(255 190 210 / .24));
+}
+.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(118deg,
+      rgb(255 255 255 / .60) 0%, rgb(255 255 255 / .12) 28%, rgb(255 255 255 / 0) 50%),
+    linear-gradient(90deg,
+      rgb(158 80 126 / .20) 0%, rgb(158 80 126 / 0) 24%, rgb(158 80 126 / 0) 76%, rgb(158 80 126 / .20) 100%),
+    linear-gradient(162deg,
+      rgb(255 255 255 / 0) 54%, rgb(150 74 120 / .32) 100%),
+    var(--petal-color);
+  clip-path: polygon(52% 1%, 66% 12%, 77% 33%, 79% 52%, 70% 73%, 46% 100%, 32% 79%, 23% 55%, 24% 33%, 37% 11%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.hero-drift span:nth-child(2n) { --sway: -15px; }
+.hero-drift span:nth-child(5n) { --sway: 23px; }
+.hero-drift span:nth-child(7n) { --sway: -21px; }
+.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .74); }
+.hero-drift span:nth-child(4n+2) { --petal-color: rgb(240 208 226 / .68); }
+.hero-drift span:nth-child(4n+3) { --petal-color: rgb(248 232 240 / .72); }
+.hero-drift span:nth-child(5n) { width: 13px; height: 60px; }
+.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 12px; height: 54px; }
+.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) {
+  width: 7px; height: 32px;
+  filter: drop-shadow(0 1px 4px rgb(255 190 210 / .16));
+}
+
+
+/* ---------------------------------------------------------------------------
+   方案 5 · 抽象光斑 · 浮尘   [bokeh-dust]
+
+   放弃「花瓣」的轮廓，把每片花瓣变成一颗焦外光点：用径向渐变做出「亮核 + 淡粉晕 + 柔边」的散景圆，连同下落、微旋、呼吸一起，读起来像光线里的浮尘与镜头虚化的光斑，而不再是飘落的花。
+
+   为什么更好：
+   现在丑的根源是那块 clip-path 花瓣剪影：小尺寸下多边形边缘发硬、形状几乎不可辨，只剩一团糊掉的粉色，和照片壁纸、液态玻璃面板、三层波浪的克制质感格格不入。改成光斑后，视觉语言从「天气（花瓣）」换成「光线（散景/浮尘）」——这正是摄影壁纸天生的属性，因此和背景照片同源、和玻璃面板的高光同调，而不是贴在照片上的一片异物。且光斑本就该是模糊、极淡、大小悬殊的，它把原先「形状必须像花瓣」的失败点整个绕开，失败风险最低。
+
+   形状：一圈柔边的散景圆：白亮小核、淡粉晕、边缘渐隐；大小悬殊的小点与光球混合，无任何锐利轮廓。
+
+   风险：
+   1) 在照片接近纯白的区域，淡粉光斑几乎融进背景（这是「柔和」的代价）；深色照片、深色主题下最出彩，亮部只留极浅的色调。若作者觉得亮部太弱，可把 4n 系的 --petal-color 调成更偏中性灰粉或提高中停 alpha。2) 大光球用了 box-shadow 外扩柔光，36 个元素里只有 7 个，成本可忽略，但仍是本方案唯一的「非渐变」开销；若担心极低端机，可整段删除 box-shadow 两行，仅靠渐变。3) 偏心高光让光球自转时热点会轻微游走，属有意为之，但需作者确认是否喜欢这种「亮点在光斑内转动」的手感。4) 无预置降落点，光斑分布与密度（大/中/小约 7/9/20 颗）仍需在浏览器里过目确认。
+   --------------------------------------------------------------------------- */
+
+/* ============================================================
+   方向五 · 抽象光斑（浮尘 / 焦外光点）
+   替换 home.css 中的：
+     - .hero-drift span            （原 33-46 行，去掉 drop-shadow、改尺寸）
+     - .hero-drift span::before    （原 47-56 行，去掉 clip-path:url(#home-petal-5)、
+                                    去掉 filter blur，改用径向渐变）
+     - 第 64-69 行的尺寸规则与第 68 行的 blur/opacity 小花瓣特例
+     - @keyframes hero-petal-sway / hero-petal-sway-gentle（原 173-189 行）
+   保留不动：hero-drift / hero-petal-speed / hero-petal-spin / -spin-gentle
+            关键帧、第 57-63 行颜色与摆动取值、第 71-82 行响应式数量、
+            第 292-303 行的 prefers-reduced-motion 约定（仍切到 -gentle）。
+   --x / --duration / --delay / --drift / --petal-color / --petal-opacity /
+   --sway / --speed-swing 契约不变，改由渐变与尺寸消费这些变量。
+   ============================================================ */
+
+.hero-drift span {
+  --petal-color: rgb(248 228 238 / .78);
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  width: 9px;
+  height: 9px;                              /* 默认：小柔点 */
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  /* 无 filter：改由渐变自身做柔边，省掉 36 个元素的 drop-shadow/blur 重绘 */
+}
+
+/* 光点主体：白亮核心 → 淡粉晕 → 透明柔边；高光点略偏心，
+   于是 hero-petal-spin 的缓慢自转会让热点轻轻游走，而非空转。 */
+.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  clip-path: none;                          /* 关键：丢掉花瓣剪影 */
+  background: radial-gradient(circle at 40% 34%,
+      rgb(255 255 255 / .92) 0 6%,
+      var(--petal-color) 38% 58%,
+      color-mix(in srgb, var(--petal-color) 36%, transparent) 72%,
+      transparent 88%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+
+/* 大而极淡的焦外光球：淡淡粉晕 + 一圈更亮的边缘 + 外扩柔光 */
+.hero-drift span:nth-child(5n) { width: 34px; height: 34px; }
+.hero-drift span:nth-child(5n)::before {
+  background: radial-gradient(circle at 42% 36%,
+      rgb(255 250 252 / .16) 0 42%,
+      rgb(255 252 250 / .62) 60% 68%,
+      color-mix(in srgb, var(--petal-color) 42%, transparent) 75%,
+      transparent 90%);
+  box-shadow: 0 0 20px 5px color-mix(in srgb, var(--petal-color) 52%, transparent);
+}
+
+/* 中等柔点 */
+.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 18px; height: 18px; }
+
+/* 极小高光尘埃：更亮更紧，像被光线打中的浮尘 */
+.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 5px; height: 5px; }
+.hero-drift span:nth-child(3n+2):not(:nth-child(5n))::before {
+  background: radial-gradient(circle,
+      rgb(255 255 255 / .95) 0 12%,
+      color-mix(in srgb, var(--petal-color) 82%, transparent) 40%,
+      transparent 72%);
+  box-shadow: 0 0 7px 1px rgb(255 240 246 / .5);
+}
+
+/* 色调与摆动微调：沿用原取值，--petal-color 仍作为渐变种子 */
+.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .8); }
+.hero-drift span:nth-child(4n+2) { --petal-color: rgb(244 218 232 / .75); }
+.hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .8); }
+.hero-drift span:nth-child(2n) { --sway: -15px; }
+.hero-drift span:nth-child(5n) { --sway: 23px; }
+.hero-drift span:nth-child(7n) { --sway: -21px; }
+.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+
+/* 响应式数量分级保持不变：宽屏 36 → 24 → 18 → 12 */
+@media (max-width: 1199px) {
+  .hero-drift span:nth-child(3n) { display: none; }
+}
+@media (max-width: 899px) {
+  .hero-drift span { display: none; }
+  .hero-drift span:nth-child(odd) { display: block; }
+}
+@media (max-width: 599px) {
+  .hero-drift span { display: none; }
+  .hero-drift span:nth-child(3n) { display: block; }
+}
+
+/* 呼吸式微亮：用整体缩放取代原来的横向压扁（scale .9 1 → .35 1），
+   圆形光点不再被拉成椭圆；强度由 --sway 控制，契约不变。 */
+@keyframes hero-petal-sway {
+  0%, 100% { translate: 0 0; scale: .82; }
+  35%      { translate: var(--sway) 0; scale: 1.06; }
+  62%      { translate: calc(var(--sway) / 2) 0; scale: .9; }
+  84%      { translate: calc(0px - var(--sway) / 2) 0; scale: .97; }
+}
+@keyframes hero-petal-sway-gentle {
+  0%, 100% { translate: 0 0; scale: .8; }
+  50%      { translate: calc(var(--sway) / 2) 0; scale: 1; }
+}
+

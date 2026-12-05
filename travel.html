@@ -9,23 +9,23 @@
   <script src="music-queue.js?v=20261206-song-links" defer></script>
   <script src="music-player.js?v=20261206-music-3" defer></script>
   <script src="petal-motion.js?v=20260927-petal-final-4" defer></script>
-  <script src="hero-carousel.js?v=20261112-maintenance" data-page-script defer></script>
+  <script src="hero-carousel.js?v=20261206-assets" data-page-script defer></script>
   <script src="page-hero.js?v=20261112-maintenance" data-page-script="pageHero" defer></script>
   <script src="interaction.js?v=20261111-navigation-1" data-page-script="interaction" defer></script>
   <script src="photo-data.js?v=20260926-section-quotes-1" data-page-script defer></script>
-  <script src="travel.js?v=20261112-maintenance" data-page-script="travel" defer></script>
-  <script src="site-navigation.js?v=20261112-maintenance" defer></script>
+  <script src="travel.js?v=20261206-polish" data-page-script="travel" defer></script>
+  <script src="site-navigation.js?v=20261206-polish" defer></script>
   <script src="hover-preview.js?v=20261111-1" defer></script>
   <link rel="stylesheet" href="fonts.css?v=20260926-local-fonts-2">
-  <link rel="stylesheet" href="style.css?v=20261206-glass">
-  <link rel="stylesheet" href="home.css?v=20261206-glass">
+  <link rel="stylesheet" href="style.css?v=20261206-polish">
+  <link rel="stylesheet" href="home.css?v=20261206-polish">
   <link rel="stylesheet" href="hover-preview.css?v=20261111-1">
 </head>
 <body data-page="travel">
   <div class="site-wallpaper" aria-hidden="true"></div>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs><clipPath id="home-petal-5" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M49 10 C61 2 75 2 83 12 C94 24 96 44 88 62 C76 88 57 96 44 100 C43 89 33 84 22 70 C11 56 4 35 13 19 C21 5 38 2 49 10 Z"/></clipPath></defs></svg>
   <header class="site-header">
-    <a class="site-name" href="index.html"><img class="site-avatar" src="assets/profile/avatar-lobster.jpg" alt="">Nanfeng</a>
+    <a class="site-name" href="index.html"><img class="site-avatar" src="assets/profile/avatar-lobster.webp" alt="">Nanfeng</a>
     <nav aria-label="主导航">
       <a href="index.html"><svg class="nav-icon" aria-hidden="true"><use href="assets/icons.svg#home"></use></svg>首页</a>
       <a href="about.html"><svg class="nav-icon" aria-hidden="true"><use href="assets/icons.svg#about"></use></svg>关于我</a>
@@ -50,9 +50,9 @@
     <div class="page-hero-content"><h1>足迹</h1><p>去过的城市，以及留下的照片</p></div>
   </section>
   <main class="about-page" data-page-content>
-<section class="profile-section travel-section" aria-labelledby="travel-title"><h2 id="travel-title">走过的地方</h2><p class="document-note">点一个城市，翻开那里的相册。</p><div class="map-scroll"><div id="china-map-host" aria-live="polite" aria-busy="true"><p class="map-loading">地图加载中…</p></div></div><div class="city-shortcuts" aria-label="城市相册"></div><p class="map-credit"><a href="https://datav.aliyun.com/portal/school/atlas/area_selector" target="_blank" rel="noopener"><span class="map-credit-label">省界数据：</span><span>DataV 地理小工具</span></a></p></section>
+<section class="profile-section travel-section" aria-labelledby="travel-title"><h2 id="travel-title">走过的地方</h2><p class="document-note">点一个城市，翻开那里的相册。</p><div class="map-scroll"><div id="china-map-host" aria-busy="true"><p class="map-loading">地图加载中…</p></div></div><div class="city-shortcuts" aria-label="城市相册"></div><p class="map-credit"><a href="https://datav.aliyun.com/portal/school/atlas/area_selector" target="_blank" rel="noopener"><span class="map-credit-label">省界数据：</span><span>DataV 地理小工具</span></a></p></section>
 <dialog id="city-album" aria-labelledby="album-title"><div class="album-toolbar"><div class="album-heading"><h2 id="album-title"></h2><p id="album-quote" hidden></p></div><button type="button" id="close-album" aria-label="关闭相册">关闭</button></div><div id="album-grid" class="album-grid"></div><p id="album-empty">这里还没有照片，等下一次整理时，把旅行的记忆放进来。</p></dialog>
-<dialog id="photo-viewer" aria-label="照片大图"><div class="album-toolbar"><button type="button" id="back-album">返回相册</button><span id="photo-count"></span></div><div id="photo-stage" aria-label="照片，可使用鼠标滚轮缩放，放大后可拖拽查看"><img id="full-photo" alt="" draggable="false"></div><p id="photo-caption"></p><div class="photo-controls"><button type="button" id="prev-photo">上一张</button><button type="button" id="next-photo">下一张</button></div></dialog>
+<dialog id="photo-viewer" aria-label="照片大图"><div class="album-toolbar"><button type="button" id="back-album">返回相册</button><span id="photo-count"></span><button type="button" id="close-viewer">关闭</button></div><div id="photo-stage" aria-label="照片，可使用鼠标滚轮缩放，放大后可拖拽查看"><img id="full-photo" alt="" draggable="false"></div><p id="photo-caption"></p><div class="photo-controls"><button type="button" id="prev-photo">上一张</button><button type="button" id="next-photo">下一张</button></div></dialog>
   </main>
   <footer data-page-content>南风 · <a href="index.html">返回首页</a></footer>
 </body>

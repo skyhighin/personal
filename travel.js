@@ -5,6 +5,16 @@ const albums = window.travelAlbums;
 if (!albums) throw new Error('照片资料未加载。请确认 photo-data.js 在 travel.js 之前加载。');
 // #endregion
 
+// 相册缩略图路径是可推导的：
+//   assets/photos/<城市>/<名字>.<ext>  →  assets/photos/<城市>/thumbs/<名字>.webp
+// 缩略图由 tools/optimize-images.py --thumbs 生成。photo.thumb 可以显式覆盖这条规则。
+function thumbOf(photo) {
+  if (photo.thumb) return photo.thumb;
+  const src = photo.src || '';
+  const match = src.match(/^(.*)\/([^/]+)\.[A-Za-z0-9]+$/);
+  return match ? `${match[1]}/thumbs/${match[2]}.webp` : src;
+}
+
 // #region 城市坐标与地图配置
 // 城市坐标与相册共用城市 key，新增地点只需维护这里和上方照片列表。
 
@@ -212,7 +222,7 @@ function appendPhotoButtons(photos,grid) {
   photos.forEach((photo,index) => {
     const button=document.createElement('button'); button.type='button';
     button.setAttribute('aria-label',`查看照片 ${index+1}：${photo.caption || activeAlbum.name}`);
-    const img=document.createElement('img'); img.src=photo.thumb || photo.src;
+    const img=document.createElement('img'); img.src=thumbOf(photo);
     img.alt=photo.caption || activeAlbum.name; img.loading='lazy';
     button.append(img); button.addEventListener('click',()=>{activePhotos=photos;activeIndex=index;renderPhotoViewer();photoViewerDialog.showModal();});grid.append(button);
   });
@@ -304,6 +314,8 @@ function schedulePhotoTransform() {
  // #region 页面事件
 document.querySelector('#close-album').onclick=()=>albumDialog.close();
 document.querySelector('#back-album').onclick=()=>photoViewerDialog.close();
+// 大图查看器自己的关闭按钮。Esc 和点空白也能关，但独立按钮更直白。
+document.querySelector('#close-viewer').onclick=()=>photoViewerDialog.close();
 fullPhoto.addEventListener('load',schedulePhotoFit,{signal});
 photoStage.addEventListener('wheel',event=>{
  if(!fullPhoto.complete)return;

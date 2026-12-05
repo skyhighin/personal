@@ -71,6 +71,8 @@
       pendingNavigation?.abort();
       const request = new AbortController();
       pendingNavigation = request;
+      // 切页期间的等待标志。样式的进度线有 200ms 延迟，快的时候根本不会出现。
+      document.documentElement.dataset.navigating = '';
 
       try {
         const page = routeFor(url);
@@ -141,7 +143,10 @@
         if (restore || location.href === url.href) location.reload();
         else location.assign(url);
       } finally {
-        if (pendingNavigation === request) pendingNavigation = undefined;
+        if (pendingNavigation === request) {
+          pendingNavigation = undefined;
+          delete document.documentElement.dataset.navigating;
+        }
       }
     }
 

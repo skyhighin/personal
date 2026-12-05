@@ -1,0 +1,530 @@
+diff --git a/lab/torn-sketch/PLAN.md b/lab/torn-sketch/PLAN.md
+index 059ebbc..d0c4caa 100644
+--- a/lab/torn-sketch/PLAN.md
++++ b/lab/torn-sketch/PLAN.md
+@@ -1,7 +1,7 @@
+ # 撕纸线稿拼贴 · 方案
+ 
+-> 参考：小红书 @Vincent King👑《当token用不完的时候》（笔记 id `6a79ec050000000035014939`，2026-08-10）
+-> 参考图存在本目录 `ref/`，共 4 张；本目录 `index.html` 是可直接打开的实例页。
++> 参考：小红书 @Vincent King👑《当token用不完的时候》（note id `6a79ec050000000035014939`，2026-08-10）
++> 参考图在 `ref/`，共 4 张；本目录 `index.html` 是可直接打开的实例页。
+ > **状态：方案 + 实验件。尚未接入 index / about / learning / travel 任何正式页面。**
+ 
+ ---
+@@ -19,104 +19,149 @@
+ | 小字 | 纸页上一组衬线小字：一行全大写的短句 + 一行更小的地点，如 `OUTWARD, SLOWLY` / `PANTHEON / PARIS` |
+ | 细节 | 撕口边缘的纤维茬、纸投在照片上的柔和阴影，构成"纸是浮着的"厚度感 |
+ 
+-手法上的关键：**线稿和照片是同一张图的两个版本，位置严丝合缝**，所以撕口里外能接上（参考图 4 的埃菲尔铁塔，线稿画到撕口边上，彩照从撕口里接着往下走）。
++手法上的关键：**线稿和照片是同一张图的两个版本，位置严丝合缝**，所以撕口里外能接上 —— 参考图 4 的埃菲尔铁塔，线稿画到撕口边上，彩照从撕口里接着往下走。
+ 
+ ---
+ 
+ ## 2. 我选的实现路线
+ 
+-原帖是逐张让 AI 画对位线稿。我们相册里有 200 多张照片，不可能逐张手绘，所以换成**全部现算**：
++原帖是逐张让 AI 画对位线稿。相册里有 200 多张照片，不可能逐张手绘，所以换成**全部现算**。
+ 
+ ### 2.1 线稿：Sobel 边缘检测
+ 
+-对每张照片跑一遍：
+-
+ 1. 缩到最多 1600px，灰度化（`0.299R + 0.587G + 0.114B`）。
+-2. 两遍 3×3 盒式模糊 ≈ 一次高斯，先把照片的细颗粒抹掉，线才干净。
++2. **三遍 3×3 盒式模糊** ≈ 一次高斯，先把照片的细颗粒抹掉，线才干净。
+ 3. Sobel 算子求梯度模长。
+-4. **自适应阈值**：统计梯度直方图，只保留最强的约 5%。这一步是整个效果的关键——固定阈值在细节多的照片（树叶、人群）上会糊成一团墨，在天空这种平坦区域又会一条线都没有。
++4. **自适应阈值**：统计梯度直方图，只保留最强的约 2.8%。这一步是整个效果的关键 —— 固定阈值在细节多的照片（树叶、人群）上会糊成一团墨，在天空这种平坦区域又会一条线都没有。
+ 5. 3×3 支持度过滤掉孤立噪点。
+-6. 笔触抖动：用像素位置的正弦做低频扰动，让线有浓淡变化，看起来像笔画而不是机器描边。
++6. 笔触抖动：用像素位置的正弦做低频扰动，让线有浓淡变化。
+ 7. 按梯度强度在**浅蓝灰 `rgb(148 183 212)` → 深墨 `rgb(33 50 63)`** 之间插值上色。
+ 
+-结果按「图源 + 尺寸档（400px 一档）」缓存，同一张图在缩略图和大图之间复用。
++结果按「图源 + 尺寸档（400px 一档）」缓存。
+ 
+-### 2.2 撕口：种子随机
++### 2.2 撕口：种子随机，但几何受约束
+ 
+-- 以 `src` 的哈希作种子（可用 `data-paper-seed` 覆盖），所以**同一张照片每次刷新撕口形状完全一样**，不会抖。
+-- 形状 = 偏边缘的落点 + 3~5 个谐波决定大形 + 两层高频正弦决定毛边，共 260 个点，用二次贝塞尔平滑连成闭合曲线。
+-- `data-sketch-label` 会标出撕口落在哪半边，小字自动躲到对面。
++- 以 `src` 的哈希作种子（`data-paper-seed` 可覆盖），**同一张照片每次刷新撕口形状完全一样**。
++- 形状 = 偏边缘的落点 + 3~5 个低次谐波决定大形 + 四个八度的高频项决定毛边 + 几处深豁口，共 **640 个点**，二次贝塞尔平滑连成闭合曲线。
++- **两道几何约束（踩过坑）：**
++  1. **半径必须恒正**。所有调制项的振幅之和要归一化到余量以内（谐波 ≤ 0.5、高频 ≤ 0.16、豁口 ≤ 0.2），再兜一层 `m ≥ 0.34`。否则半径跑到负数、曲线翻折自交，在 `evenodd` 裁剪下纸面会裂出一片片零碎的"照片补丁"。
++  2. **面积封顶**。用鞋带公式算撕口面积，超过整张纸的 42% 就把整条曲线朝落点按 `√(cap/area)` 收缩（曲线相对落点是星形的，面积按 k² 变）。
++- `data-sketch-label` 标出撕口落在哪半边，小字自动躲到对面。
+ 
+-### 2.3 纸张与厚度感
++### 2.3 纸张、对齐与厚度感
+ 
+-- 纸的区域 = `整块矩形 − 撕口`，用 canvas 的 **`evenodd` 裁剪**实现，所以撕口是真正挖空的，底下那张原彩照直接透出来（不需要给照片做任何裁剪）。
+-- 纸面 = 米色线性渐变 + 30 块柔和色斑 + 一张 128px 噪声图 `overlay` 上去当纤维。
+-- 撕口内侧画一道带模糊的暗描边，被裁剪吃掉一半，只剩内侧那道暗边 = 纸的投影。
+-- 撕口边缘叠 3 层错位抖动、粗细递减的米白描边 = 撕开的纤维茬。
++- 纸的区域 = `整块矩形 − 撕口`，用 canvas 的 **`evenodd` 裁剪**实现，撕口真正挖空，底下那张原彩照直接透出来。
++- **对齐（最关键的一处坑）**：线稿必须按 **`cover` 几何**铺到纸上 —— 和底层 `<img>` 的 `object-fit: cover` 用同一个 `coverRect()`。一开始线稿是直接拉伸铺满的，和裁切后的照片几何不一致，照片宽高比越偏离 3:4 错位越明显，撕口内外就"接不上"。
++- 纸面 = 米色线性渐变 + 30 块柔和色斑 + 128px 噪声图 `overlay` 上去当纤维。
++- 撕口内侧一道带模糊的暗描边，被裁剪吃掉一半 → 纸的投影。
++- 撕口边缘：3 层错位抖动的米白描边打底，再撒 **最多 760 根短纤维**（沿边取样，每点往外抻一根长短随机的线，多数朝撕口里翻，少数深色压回纸面）→ 撕开的纤维茬。
+ - canvas 元素加 `drop-shadow`，影子顺着撕口落在照片上。
+-- 线稿用 `multiply` 混合模式压上去，墨和纸纤维会咬在一起。
++- 线稿用 `multiply` 混合压上去，墨和纸纤维咬在一起。
+ 
+ ### 2.4 小字排版
+ 
+-- 用 **容器查询单位 `cqi`** 控制字号，缩略图和大图共用一套 CSS，不靠 JS 算字号。
++- 用 **容器查询单位 `cqi`** 控字号，缩略图和大图共用一套 CSS。
+ - 衬线字体栈：`Georgia, "Times New Roman", "Songti SC", "SimSun", serif`，全大写 + 大字距。
+-- 内容直接取现有数据：**第一行 = `photo.note`，第二行 = 城市名**，不用新增任何字段。想更像原帖的英文短句，可以后续给照片对象加一个可选的 `tagline` 字段。
++- 内容直接取现有数据：**第一行 = `photo.note`，第二行 = 城市名**，不新增任何字段。要更像原帖的英文短句，可后续给照片对象加一个可选的 `tagline`。
+ 
+-### 2.5 降级
++### 2.5 降级与健壮性
+ 
+-脚本没跑起来、或图片跨域导致 `getImageData` 抛错时，页面上就是一张普通彩照，不会出现空白块。
++- 脚本没跑、或图片跨域导致 `getImageData` 失败 → 页面上就是一张普通彩照，不会出现空白块。
++- `enhance()` 里**先立刻画纸和撕口**（不等图片解码），线稿到了再叠上去；版面还没算出来时下一帧重试一次。
++- 尺寸变化由 `ResizeObserver` 驱动重画。
+ 
+ ---
+ 
+ ## 3. 可调参数
+ 
+-模块暴露 `PaperSketch.setOptions()`，实例页 C 区有四个滑块直接连上去：
++`PaperSketch.setOptions()`，实例页 C 区有五个滑块直接连上去（拖动即时生效，松手约 0.2 秒重算）。
++
++**下面这套是 2026-12-06 用户自己拖出来的，已定为默认值：**
++
++```js
++PaperSketch.setOptions({
++  keepRatio: 0.04,    // 线稿密度
++  inkDensity: 0.66,   // 墨色深浅
++  tearScale: 1.4,     // 撕口大小
++  jagScale: 2,        // 毛边强度
++  warmth: 0           // 纸质冷暖
++})
++```
+ 
+ | 参数 | 默认 | 作用 |
+ | --- | --- | --- |
+-| `keepRatio` | `0.05` | 线稿密度。越小线越少越"高级"，越大越像素描底稿。改了会清线稿缓存重算。 |
+-| `tearScale` | `1` | 撕口大小倍率 |
+-| `jagScale` | `1` | 毛边强度倍率 |
++| `keepRatio` | `0.04` | 线稿密度。越小线越少越"高级"，越大越像素描底稿。改了会清线稿缓存重算。 |
++| `inkDensity` | `0.66` | 墨线压印强度 |
++| `tearScale` | `1.4` | 撕口大小倍率 |
++| `jagScale` | `2` | 毛边强度倍率 |
+ | `warmth` | `0` | 纸质冷暖：`-1` 冷灰，`+1` 琥珀 |
+-| `inkDensity` | `0.82` | 墨线压印强度 |
+ 
+-另有 `PaperSketch.reseed(el)` 换一个撕口形状（实例页有「换一批撕口」按钮）。
++另有 `PaperSketch.reseed(el)` 换一个撕口形状（实例页「换一批撕口」按钮）。
++调好后点实例页的**「复制当前参数」**，会把 `PaperSketch.setOptions({...})` 复制到剪贴板。
+ 
+ ---
+ 
+-## 4. 接在哪儿（待你定）
++## 4. 落点：已定 = 相册网格的每一张（3:4 竖版）
++
++翻相册时每一张缩略图都是一张纸片。整页风格最统一。
++
++**格子比例：3:4 竖版**（组件默认值，不加 `--square` 就是 3:4）。相册网格的列宽仍是 `minmax(150px, 1fr)`，只是格子从正方形变成竖版 —— 更接近原帖的纸片比例。
++
++> 注意 `.album-grid img` 在 `style.css` 里写了 `aspect-ratio: 1`。纸片里的 img 是 `position:absolute; inset:0`，那个 `aspect-ratio` 实际不生效；但 `paper-sketch.css` 必须排在 `style.css` **之后**，否则 `.paper-plate > img` 的 `height:100%` 会被同权重的 `.album-grid img` 按源码顺序压掉。四个页面的 `<link>` 顺序已经注意了这点。
++
++**性能预算（实测，主线程）：**
++
++| 场景 | 单张 | 备注 |
++| --- | --- | --- |
++| 缩略图 150px（线稿档 240/480） | ~15–41 ms | 按元素实际像素自适应分档 |
++| 大图 390px（线稿档 960） | ~73 ms | |
+ 
+-按「像原帖 / 改动小」排序：
++莫斯科有 37 张 —— 一口气算完约 1.5 秒，会明显卡。所以模块内置三层防护：
+ 
+-1. **足迹页的相册大图**（推荐）—— 点开城市相册再点开一张照片时做成一张纸片。一屏一张、可左右翻，体验最接近原帖，且完全不动地图和相册网格。
+-2. **足迹页顶部一个展示栏** —— 地图上方加一条横向滚动的纸片。改动小、露面多，但照片是固定的那几张。
+-3. **相册网格的每一张** —— 风格最统一，但小尺寸下效果说服力最弱，而且一次要现算几十张线稿。
+-4. **首页首屏轮播** —— 冲击最大，但会明显改变全站气质。
++1. **懒渲染** —— `IntersectionObserver` + 500px 提前量，滚到附近才算线稿。没轮到的纸片就是一张普通照片，不会出现空白块。
++2. **线稿分辨率自适应** —— 按元素实际像素尺寸向上取 240px 档（上限 1200px）。小格子不再算 400px 的线稿，省 2～3 倍。
++3. **错峰队列** —— 一帧最多占用主线程 10ms，剩下的让给滚动和点击；优先用 `requestIdleCallback`，不支持时退回 `setTimeout`。
++
++**配合**：相册缩略图现在走 `thumbOf(photo)`（`assets/photos/<城市>/thumbs/<名字>.webp`，320×426，单张 9–31 KB，由另一个会话的 `tools/optimize-images.py --thumbs` 生成）。线稿正好以这张 320px 缩略图为源算 240px 档 —— 又快又够清晰。
++
++**待办**：等另一个会话停止改动 `travel.js` / `travel.html` / `style.css` 之后再接入（改动点是 `appendPhotoButtons`，加 `data-paper-sketch` + `paper-plate` 类 + `mount()`；四个 HTML 各加一行 `<link>`）。
+ 
+ ---
+ 
+-## 5. 已知限制 / 需要你判断的
++## 5. 已知限制
+ 
+-- **线稿是"照片描边"，不是手绘插画。** 原帖的线稿是 AI 单独画的（万神殿穹顶的同心弧、埃菲尔铁塔的樱花枝），比自动描边更有设计感。自动描边的好处是每张照片都有、风格统一、零人工；代价是复杂背景（树叶、人群、街景）的线条会比较碎。**复杂背景的照片建议只用手动挑出来的那几张。**
+-- **我无法自己看效果。** 这个安装没启用 Browser 预览，我没法截图验证，只能你打开看。
+-- **性能**：线稿在主线程现算，大图约 30–80ms／张。实例页 18 张会有一瞬间的卡顿。真要一次铺几十张，得改成 `OffscreenCanvas` + Worker，或者预生成线稿 PNG。
+-- **`file://` 打不开效果**：canvas 取像素受同源限制，必须走本地 HTTP（`python tools/preview.py`）。
++- **线稿是"照片描边"，不是手绘插画。** 原帖的线稿是 AI 单独画的（万神殿穹顶的同心弧、埃菲尔铁塔的樱花枝），比自动描边更有设计感。自动描边的好处是每张照片都有、风格统一、零人工；代价是复杂背景（树叶、人群、街景）的线条会比较碎。
++- **`jagScale` 不能无限加。** 纤维丝的长度是"贴着边的一小撮"，拉伸过头就变成照片上的白划痕。模块里已经把它乘上一个 `min(1.6, …)` 的软上限。
++- **`file://` 打不开效果**：canvas 取像素受同源限制，必须走本地 HTTP。
+ 
+ ---
+ 
+-## 6. 文件清单
++## 6. 文件清单与打开方式
++
++模块本体在**站点根目录**（和 `home.js` / `travel.js` 同级，将来由哪个页面用就在哪个页面引）：
+ 
+ ```
++paper-sketch.js     效果模块，标记驱动
++paper-sketch.css    组件样式
+ lab/torn-sketch/
+-  index.html          实例页（必须用本地 HTTP 打开）
+-  paper-sketch.js     效果模块，标记驱动，约 460 行
+-  paper-sketch.css    组件样式
+-  PLAN.md             本文
+-  ref/
+-    reference-1.webp  罗马万神殿穹顶
+-    reference-2.webp  威尼斯圣母安康教堂
+-    reference-3.webp  圣彼得广场
+-    reference-4.webp  埃菲尔铁塔
++  index.html        实例页（必须用本地 HTTP 打开）
++  PLAN.md           本文
++  ref/reference-1..4.webp   参考图
++```
++
++```powershell
++python tools/preview.py
+ ```
+ 
+-打开地址：`http://localhost:8000/lab/torn-sketch/`
++然后打开 `http://127.0.0.1:8000/lab/torn-sketch/`
++
++---
++
++## 7. 接入做法（等另一个会话停手后执行）
++
++1. 四个 HTML（`index/about/learning/travel`）各加一行，紧跟 `style.css` 之后：
++   `<link rel="stylesheet" href="paper-sketch.css?v=20261206-torn-sketch">`
++   —— 必须四个页面都加，因为 `site-navigation.js` 只换 `[data-page-content]`，**不会同步 head 里的样式表**。
++2. `travel.html` 加一行 `<script src="paper-sketch.js?v=20261206-torn-sketch" data-page-script defer></script>`，放在 `travel.js` 之前。
++3. `travel.js` 的 `appendPhotoButtons()`：给 `button` 加 `data-paper-sketch` + `class="paper-plate"`（**不加 `--square`，要 3:4 竖版**），给 `img` 写 `data-paper-title`（`photo.note`，为空则退到城市 quote）和 `data-paper-place`（城市名，分区城市用 `城市 · 分区`），循环结束后调 `window.PaperSketch?.mount(grid)`。
++4. 用内置 Browser 预览打开莫斯科（37 张）验证：首屏不卡、滚动时纸片逐步出现、线稿与缩略图对齐。
+diff --git a/lab/torn-sketch/index.html b/lab/torn-sketch/index.html
+index 07965aa..ca6fb3f 100644
+--- a/lab/torn-sketch/index.html
++++ b/lab/torn-sketch/index.html
+@@ -4,7 +4,7 @@
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>撕纸线稿 · 方案与实例</title>
+-  <link rel="stylesheet" href="paper-sketch.css">
++  <link rel="stylesheet" href="../../paper-sketch.css">
+   <style>
+     * { box-sizing: border-box; }
+     :root {
+@@ -104,16 +104,16 @@
+     .card { padding: 18px 20px; border: 1px solid var(--lab-line); border-radius: 12px; background: var(--lab-panel); }
+     .card h3 { margin: 0 0 8px; font-size: 15px; }
+     .card p { margin: 0; color: var(--lab-muted); font-size: 13.5px; }
+-    .card[data-pick="best"] { border-color: var(--lab-accent); }
+-    .card[data-pick="best"] h3::after {
+-      content: "推荐";
+-      margin-left: 8px;
++    .card[data-pick] { border-color: var(--lab-accent); }
++    .card[data-pick]::after {
++      content: attr(data-pick-label);
++      display: inline-block;
++      margin-top: 10px;
+       padding: 1px 7px;
+       border-radius: 999px;
+       background: var(--lab-accent);
+       color: #1a1408;
+       font-size: 11px;
+-      vertical-align: 1px;
+     }
+ 
+     footer { margin-top: 70px; padding-top: 26px; border-top: 1px solid var(--lab-line); color: var(--lab-muted); font-size: 13px; }
+@@ -180,16 +180,16 @@
+     <p>这几个是效果最敏感的旋钮，拖动即时生效（松手约 0.2 秒后重算）。调到你觉得舒服为止，再点「复制当前参数」把数值发我，我把它们定成默认值。</p>
+     <div class="tuner">
+       <label>线稿密度 <output id="out-density"></output>
+-        <input type="range" id="in-density" min="1" max="10" step="0.2" value="2.8">
++        <input type="range" id="in-density" min="1" max="10" step="0.2" value="4">
+       </label>
+       <label>墨色深浅 <output id="out-ink"></output>
+-        <input type="range" id="in-ink" min="40" max="110" step="2" value="82">
++        <input type="range" id="in-ink" min="40" max="110" step="2" value="66">
+       </label>
+       <label>撕口大小 <output id="out-tear"></output>
+-        <input type="range" id="in-tear" min="60" max="140" step="2" value="100">
++        <input type="range" id="in-tear" min="60" max="200" step="2" value="140">
+       </label>
+       <label>毛边强度 <output id="out-jag"></output>
+-        <input type="range" id="in-jag" min="0" max="200" step="5" value="100">
++        <input type="range" id="in-jag" min="0" max="200" step="5" value="200">
+       </label>
+       <label>纸质冷暖 <output id="out-tone"></output>
+         <input type="range" id="in-tone" min="-40" max="40" step="2" value="0">
+@@ -204,9 +204,9 @@
+ 
+   <section>
+     <h2><span class="num">D</span>落点选项</h2>
+-    <p>效果本身做好了以后，接在哪儿是另一件事。按"看起来最像原帖 / 改动最小"排：</p>
++    <p>效果本身做好了以后，接在哪儿是另一件事。下面是当初排的几个选项，<strong>已经定了：相册网格的每一张</strong>。</p>
+     <div class="roadmap">
+-      <div class="card" data-pick="best">
++      <div class="card">
+         <h3>足迹页的相册大图</h3>
+         <p>点开城市相册、再点开一张照片时，把它做成这样一整张"纸片"。最接近原帖的体验（一屏一张、可以左右翻），也不动地图和相册网格。</p>
+       </div>
+@@ -214,9 +214,9 @@
+         <h3>足迹页顶部一个展示栏</h3>
+         <p>在地图上方加一条横向滚动的大纸片，挑几张最出片的照片。改动小、露面机会多，但照片是固定的那几张。</p>
+       </div>
+-      <div class="card">
++      <div class="card" data-pick="chosen" data-pick-label="已选 · 待接入">
+         <h3>相册网格的每一张</h3>
+-        <p>翻相册时每一张缩略图都是纸片。整页风格最统一，但小尺寸下这个效果的说服力最弱，而且一次性要现算几十张线稿。</p>
++        <p>翻相册时每一张缩略图都是纸片。整页风格最统一。小尺寸下效果最弱，所以要靠懒渲染 + 自适应线稿分辨率把性能压住。</p>
+       </div>
+       <div class="card">
+         <h3>首页首屏轮播</h3>
+@@ -226,13 +226,14 @@
+   </section>
+ 
+   <footer>
+-    文件都在 <code>lab/torn-sketch/</code>：<code>paper-sketch.js</code>、<code>paper-sketch.css</code>、本页、<code>ref/</code> 参考图、<code>PLAN.md</code> 文字方案。<br>
++    模块本体已移到站点根目录：<code>paper-sketch.js</code>、<code>paper-sketch.css</code>，本页只是它的展示间。<br>
++    <code>ref/</code> 是参考图，<code>PLAN.md</code> 是文字方案。<br>
+     注意：本页必须用本地 HTTP 打开（<code>python tools/preview.py</code>），<code>file://</code> 下 canvas 取不到像素，会只剩原照。 · <a href="../../index.html">回首页</a>
+   </footer>
+ </div>
+ 
+ <script src="../../photo-data.js"></script>
+-<script src="paper-sketch.js"></script>
++<script src="../../paper-sketch.js"></script>
+ <script>
+ (function () {
+   'use strict';
+@@ -321,7 +322,7 @@
+   });
+ 
+   /* ---- 参数微调：改的是模块里的真实参数，不是 CSS 滤镜近似 ---- */
+-  const DEFAULTS = { density: 2.8, ink: 82, tear: 100, jag: 100, tone: 0 };
++  const DEFAULTS = { density: 4, ink: 66, tear: 140, jag: 200, tone: 0 };
+   const inputs = {
+     density: document.getElementById('in-density'),
+     ink: document.getElementById('in-ink'),
+diff --git a/lab/torn-sketch/paper-sketch.js b/lab/torn-sketch/paper-sketch.js
+index db50155..104bc39 100644
+--- a/lab/torn-sketch/paper-sketch.js
++++ b/lab/torn-sketch/paper-sketch.js
+@@ -24,11 +24,11 @@
+ 
+   /* 可调参数：setOptions() 改这些；改 keepRatio 会清掉线稿缓存重新算 */
+   const options = {
+-    keepRatio: 0.028,  // 线稿密度：只保留梯度最强的这一比例，越小线越少
+-    tearScale: 1,      // 撕口大小倍率
+-    jagScale: 1,       // 毛边强度倍率
++    keepRatio: 0.04,   // 线稿密度：只保留梯度最强的这一比例，越小线越少
++    tearScale: 1.4,    // 撕口大小倍率
++    jagScale: 2,       // 毛边强度倍率
+     warmth: 0,         // 纸质冷暖：-1 偏冷灰，+1 偏琥珀
+-    inkDensity: 0.82   // 墨线压印强度
++    inkDensity: 0.66   // 墨线压印强度
+   };
+ 
+   const INK_DARK = [33, 50, 63];
+@@ -49,9 +49,14 @@
+   ];
+ 
+   const NOISE_TILE = 128;
+-  const SKETCH_BUCKET = 400;   // 线稿按 400px 分档缓存，避免同一张图重复算
+-  const SKETCH_MAX = 1600;
++  /* 线稿按档缓存。档位跟着元素实际像素尺寸走 —— 150px 的缩略图没必要算 400px 的线稿，
++     实测差 2~3 倍。240px 一档，最大 1200px。 */
++  const SKETCH_STEP = 240;
++  const SKETCH_MIN = 240;
++  const SKETCH_MAX = 1200;
+   const MAX_HOLE_SHARE = 0.42; // 撕口面积占整张纸的上限
++  const LAZY_MARGIN = '500px'; // 提前这么多就开始算，滚到之前刚好画完
++  const FRAME_BUDGET = 10;     // 每轮最多占用主线程的毫秒数，剩下的让给交互
+ 
+   /* ------------------------------------------------------------------ 随机 */
+ 
+@@ -230,7 +235,7 @@
+   }
+ 
+   function getSketch(img, targetW) {
+-    const bucket = Math.min(SKETCH_MAX, Math.max(SKETCH_BUCKET, Math.ceil(targetW / SKETCH_BUCKET) * SKETCH_BUCKET));
++    const bucket = Math.min(SKETCH_MAX, Math.max(SKETCH_MIN, Math.ceil(targetW / SKETCH_STEP) * SKETCH_STEP));
+     const key = (img.currentSrc || img.src) + '|' + bucket;
+     if (sketchCache.has(key)) return sketchCache.get(key);
+     const promise = Promise.resolve()
+@@ -517,8 +522,10 @@
+       ctx.stroke();
+     });
+ 
+-    /* 纤维丝：沿着边加密取样，每个点往外抻一根长短随机的短线 */
+-    const density = Math.round(Math.min(760, Math.max(220, W * 1.15)));
++    /* 纤维丝：沿着边加密取样，每个点往外抻一根短线。
++       长度必须收着 —— 抻太长就变成照片上的白划痕，不再是纸边毛茬。 */
++    const lenScale = Math.min(1.6, Math.max(0.5, options.jagScale));
++    const density = Math.round(Math.min(1100, Math.max(300, W * 1.6)));
+     for (let i = 0; i < density; i += 1) {
+       const index = Math.floor(rnd() * points.length);
+       const p = points[index];
+@@ -528,8 +535,8 @@
+       const norm = Math.hypot(nx, ny) || 1;
+       nx /= norm;
+       ny /= norm;
+-      const side = rnd() < 0.58 ? 1 : -1;   // 多数朝撕口里翻，少数压回纸面
+-      const length = W * (0.004 + Math.pow(rnd(), 1.7) * 0.038) * Math.max(0.4, options.jagScale);
++      const side = rnd() < 0.45 ? 1 : -1;   // 多数压回纸面，少数探进撕口
++      const length = W * (0.002 + Math.pow(rnd(), 2.2) * 0.012) * lenScale;
+       const skew = (rnd() - 0.5) * 0.9;
+       const dark = rnd() < 0.3;
+       ctx.beginPath();
+@@ -538,9 +545,9 @@
+         p[0] + (nx * side + skew) * length,
+         p[1] + (ny * side + skew) * length
+       );
+-      ctx.lineWidth = Math.max(0.55, W * (0.0005 + rnd() * 0.0019));
+-      ctx.strokeStyle = dark ? 'rgba(108, 88, 60, .34)' : 'rgba(253, 250, 241, .72)';
+-      ctx.globalAlpha = 0.4 + rnd() * 0.55;
++      ctx.lineWidth = Math.max(0.55, W * (0.0004 + rnd() * 0.0014));
++      ctx.strokeStyle = dark ? 'rgba(108, 88, 60, .30)' : 'rgba(253, 250, 241, .70)';
++      ctx.globalAlpha = 0.45 + rnd() * 0.5;
+       ctx.stroke();
+     }
+     ctx.globalAlpha = 1;
+@@ -548,6 +555,64 @@
+ 
+   /* ------------------------------------------------------------- 挂载 */
+ 
++  /* 任务队列：一帧只占用 FRAME_BUDGET 毫秒，剩下的时间留给滚动和点击。
++     相册一屏可能几十张，一口气算完会明显卡顿。 */
++  const queue = [];
++  let pumping = false;
++
++  function pump() {
++    pumping = false;
++    const deadline = performance.now() + FRAME_BUDGET;
++    for (;;) {
++      const task = queue.shift();
++      if (!task) return;
++      try {
++        task();
++      } catch (error) {
++        /* 单张算失败不影响其余纸片 */
++      }
++      if (!queue.length || performance.now() >= deadline) break;
++    }
++    if (queue.length) schedule();
++  }
++
++  function schedule() {
++    if (pumping) return;
++    pumping = true;
++    if (typeof requestIdleCallback === 'function') {
++      requestIdleCallback(pump, { timeout: 200 });
++    } else {
++      setTimeout(pump, 0);
++    }
++  }
++
++  function enqueue(task) {
++    queue.push(task);
++    schedule();
++  }
++
++  /* 同一张纸片在队列里最多排一次 */
++  function requestRender(plate) {
++    if (plate.__sketchQueued) return;
++    plate.__sketchQueued = true;
++    enqueue(() => {
++      plate.__sketchQueued = false;
++      if (!plate.isConnected) return;
++      render(plate);
++    });
++  }
++
++  /* 已经在文档里的纸片，元素被 replaceChildren 换掉后要断开观察器，否则会越积越多 */
++  const tracked = new Set();
++  function sweep() {
++    tracked.forEach(plate => {
++      if (plate.isConnected) return;
++      tracked.delete(plate);
++      if (plate.__sketchResize) plate.__sketchResize.disconnect();
++      if (plate.__sketchIntersect) plate.__sketchIntersect.disconnect();
++    });
++  }
++
+   function render(plate) {
+     const img = plate.querySelector('img');
+     const canvas = plate.__sketchCanvas;
+@@ -628,18 +693,31 @@
+     el.classList.add('is-sketch');
+ 
+     ensureLabel(el, img);
++    tracked.add(el);
++
++    /* 懒渲染：滚到附近才开始算线稿。没轮到的纸片就是一张普通照片，
++       不会出现空白块，也不会在打开相册的瞬间占满主线程。 */
++    if (typeof IntersectionObserver === 'function') {
++      el.__sketchIntersect = new IntersectionObserver(entries => {
++        entries.forEach(entry => {
++          if (!entry.isIntersecting) return;
++          requestRender(el);
++        });
++      }, { rootMargin: LAZY_MARGIN });
++      el.__sketchIntersect.observe(el);
++    } else {
++      requestRender(el);
++    }
+ 
+     if (typeof ResizeObserver === 'function') {
+-      el.__sketchObserver = new ResizeObserver(() => render(el));
+-      el.__sketchObserver.observe(el);
+-    } else {
+-      window.addEventListener('resize', () => render(el), { passive: true });
++      el.__sketchResize = new ResizeObserver(() => {
++        if (el.__sketchSignature) requestRender(el);
++      });
++      el.__sketchResize.observe(el);
+     }
+ 
+-    /* 先立刻把纸和撕口画出来，不等图片解码；线稿到了再叠上去 */
+-    render(el);
+     if (!(img.complete && img.naturalWidth)) {
+-      img.addEventListener('load', () => render(el), { once: true });
++      img.addEventListener('load', () => requestRender(el), { once: true });
+     }
+   }
+ 
+@@ -650,7 +728,7 @@
+     el.dataset.paperSeed = seed || ('reseed-' + Math.random().toString(36).slice(2));
+     el.__sketchSeed = hash32(el.dataset.paperSeed);
+     el.__sketchSignature = null;
+-    render(el);
++    requestRender(el);
+   }
+ 
+   function setOptions(next) {
+@@ -662,11 +740,12 @@
+       if (!plate.__sketchReady) return;
+       if (needNewInk) plate.__sketchInk = null;
+       plate.__sketchSignature = null;
+-      render(plate);
++      requestRender(plate);
+     });
+   }
+ 
+   function mount(root) {
++    sweep();
+     const scope = root || document;
+     const plates = scope.querySelectorAll('[data-paper-sketch]');
+     plates.forEach(enhance);

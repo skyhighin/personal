@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>花瓣方案对比 · lab/petals</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('petal-lab-theme');
+        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+
+:root {
+  --bg: #eef1f5; --fg: #1b2430; --muted: #5a6675; --line: #c9d2de;
+  --chip: rgb(255 255 255 / .78); --chip-line: rgb(20 30 44 / .12);
+}
+:root[data-theme="dark"] {
+  --bg: #0e1620; --fg: #e9eef5; --muted: #9fb0c2; --line: #24313f;
+  --chip: rgb(16 24 34 / .72); --chip-line: rgb(255 255 255 / .14);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.7 "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+}
+.lab-head {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  padding: 12px 20px; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.lab-head h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .02em; }
+.lab-head .sub { margin: 0; color: var(--muted); font-size: 12.5px; }
+.lab-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.btn {
+  appearance: none; cursor: pointer; font: inherit; font-size: 13px;
+  padding: 7px 13px; border-radius: 999px; color: var(--fg);
+  border: 1px solid var(--chip-line); background: var(--chip);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35);
+  transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+:root[data-theme="dark"] .btn { box-shadow: inset 0 1px 0 rgb(255 255 255 / .08); }
+.btn:hover { border-color: color-mix(in srgb, var(--fg) 35%, var(--chip-line)); }
+.btn:active { transform: translateY(1px); }
+.btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.lab-note { max-width: 1180px; margin: 20px auto 4px; padding: 0 20px; color: var(--muted); font-size: 13px; }
+.lab-note code { font-size: 12px; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.stage-wrap { max-width: 1180px; margin: 0 auto 40px; padding: 0 20px; }
+.petal-stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  height: 100dvh; height: 100vh; min-height: 560px;
+  margin: 22px 0; border: 1px solid var(--line); border-radius: 18px;
+  background: #0b1119;
+}
+.petal-bg { position: absolute; inset: 0; z-index: 0; background-size: cover; background-position: 50% 48%; background-repeat: no-repeat; }
+.petal-shade {
+  position: absolute; inset: 0; z-index: 1;
+  background:
+    linear-gradient(180deg, rgb(8 17 25 / .34) 0%, transparent 30%, transparent 62%, rgb(8 17 25 / .56) 100%),
+    radial-gradient(circle at 50% 48%, transparent 0 22%, rgb(5 13 20 / .24) 76%, rgb(5 13 20 / .42) 100%);
+}
+.petal-stage .hero-drift { position: absolute; z-index: 5; inset: 0; overflow: hidden; pointer-events: none; }
+.petal-label {
+  position: absolute; z-index: 10; left: 18px; right: 18px; bottom: 18px;
+  display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px;
+  color: #f4f7fb; border: 1px solid rgb(255 255 255 / .18);
+  background: rgb(10 16 24 / .58);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.petal-label .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.petal-label strong { font-size: 16px; }
+.petal-label .tag { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .2); }
+.petal-label .tag.dark { background: rgb(120 160 210 / .22); }
+.petal-label p { margin: 0; font-size: 12.5px; line-height: 1.6; color: rgb(233 240 248 / .92); }
+.petal-label .honest { color: rgb(255 224 200 / .92); }
+.petal-label .honest::before { content: "诚实说明 · "; font-weight: 700; }
+footer { padding: 24px 20px 60px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+/* ==== shared petal keyframes (verbatim from home.css) ==== */
+
+@keyframes hero-drift {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  10% { opacity: var(--petal-opacity, .42); }
+  12.5% { transform: translate3d(var(--path-125), 15.625dvh, 0); }
+  25% { transform: translate3d(var(--path-250), 31.25dvh, 0); }
+  37.5% { transform: translate3d(var(--path-375), 46.875dvh, 0); }
+  50% { transform: translate3d(var(--path-500), 62.5dvh, 0); }
+  62.5% { transform: translate3d(var(--path-625), 78.125dvh, 0); }
+  75% { transform: translate3d(var(--path-750), 93.75dvh, 0); }
+  80% { opacity: var(--petal-opacity, .42); }
+  87.5% { transform: translate3d(var(--path-875), 109.375dvh, 0); }
+  100% { opacity: 0; transform: translate3d(calc(var(--drift) + 240px), 125dvh, 0); }
+}
+@keyframes hero-petal-speed {
+  0%, 100% { translate: 0 0; }
+  17% { translate: 0 calc(0px - var(--speed-swing, 0px)); }
+  41% { translate: 0 calc(var(--speed-swing, 0px) / 2); }
+  68% { translate: 0 calc(0px - var(--speed-swing, 0px) / 2); }
+  87% { translate: 0 var(--speed-swing, 0px); }
+}
+@keyframes hero-petal-spin {
+  0% { transform: rotate(0deg); }
+  13% { transform: rotate(32deg); }
+  27% { transform: rotate(101deg); }
+  35% { transform: rotate(91deg); }
+  52% { transform: rotate(170deg); }
+  65% { transform: rotate(224deg); }
+  70% { transform: rotate(215deg); }
+  84% { transform: rotate(287deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes hero-petal-sway {
+  0%, 100% { translate: 0 0; scale: .9 1; }
+  18% { translate: var(--sway) 0; scale: .55 1; }
+  39% { translate: calc(0px - var(--sway)) 0; scale: 1 1; }
+  61% { translate: calc(var(--sway) / 2) 0; scale: .35 1; }
+  84% { translate: calc(0px - var(--sway) / 2) 0; scale: .82 1; }
+}
+@keyframes hero-petal-spin-gentle {
+  0% { transform: rotate(0deg); }
+  40% { transform: rotate(125deg); }
+  60% { transform: rotate(117deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes hero-petal-sway-gentle {
+  0%, 100% { translate: 0 0; scale: .9 1; }
+  50% { translate: calc(var(--sway) / 2) 0; scale: .7 1; }
+}
+
+/* ==== reference panel: current .hero-drift appearance (verbatim, scoped to .v-current) ==== */
+
+.v-current.hero-drift span {
+  --petal-color: rgb(248 228 238 / .78);
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 13px;
+  height: 21px;
+  filter: drop-shadow(0 0 8px rgb(255 190 210 / .3));
+}
+.v-current.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--petal-color);
+  clip-path: url(#home-petal-5);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.v-current.hero-drift span:nth-child(2n) { --sway: -15px; }
+.v-current.hero-drift span:nth-child(5n) { --sway: 23px; }
+.v-current.hero-drift span:nth-child(7n) { --sway: -21px; }
+.v-current.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+.v-current.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .8); }
+.v-current.hero-drift span:nth-child(4n+2) { --petal-color: rgb(244 218 232 / .75); }
+.v-current.hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .8); }
+.v-current.hero-drift span:nth-child(5n) { width: 20px; height: 33px; }
+.v-current.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+.v-current.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) {
+  width: 9px; height: 15px;
+  filter: drop-shadow(0 0 5px rgb(255 190 210 / .2)) blur(0.5px) opacity(0.6);
+}
+
+/* ==== responsive petal counts (verbatim, applies to every panel) ==== */
+
+@media (max-width: 1199px) {
+  .petal-stage .hero-drift span:nth-child(3n) { display: none; }
+}
+@media (max-width: 899px) {
+  .petal-stage .hero-drift span { display: none; }
+  .petal-stage .hero-drift span:nth-child(odd) { display: block; }
+}
+@media (max-width: 599px) {
+  .petal-stage .hero-drift span { display: none; }
+  .petal-stage .hero-drift span:nth-child(3n) { display: block; }
+}
+
+/* ---- 写实薄花瓣 (realistic-thin-petal) ---- */
+
+.v-realistic.hero-drift {
+  --petal-shade: rgb(150 92 122 / .30);
+  --petal-rim: rgb(255 255 255 / .55);
+}
+.v-realistic.hero-drift span {
+  --petal-color: rgb(247 226 236 / .80);
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 13px;
+  height: 21px;
+  filter: drop-shadow(0 2px 3px rgb(28 14 22 / .20));
+}
+.v-realistic.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 64% 36% 48% 52% / 80% 68% 32% 20%;
+  background:
+    radial-gradient(125% 95% at 30% 16%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 54%),
+    linear-gradient(158deg,
+      rgb(255 255 255 / .10) 0%,
+      rgb(255 255 255 / 0) 40%,
+      var(--petal-shade) 100%),
+    var(--petal-color);
+  box-shadow:
+    inset 0 0 0 .6px var(--petal-rim),
+    inset 1px 1.5px 1.5px rgb(255 255 255 / .28),
+    inset -1.5px -2px 3px var(--petal-shade),
+    inset 0 -3px 5px -2px color-mix(in srgb, var(--petal-shade) 80%, transparent);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.v-realistic.hero-drift span:nth-child(2n) { --sway: -15px; }
+.v-realistic.hero-drift span:nth-child(5n) { --sway: 23px; }
+.v-realistic.hero-drift span:nth-child(7n) { --sway: -21px; }
+.v-realistic.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+.v-realistic.hero-drift span:nth-child(4n)::before {
+  border-radius: 36% 64% 52% 48% / 68% 80% 20% 32%;
+  background:
+    radial-gradient(125% 95% at 70% 16%, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 54%),
+    linear-gradient(202deg,
+      rgb(255 255 255 / .10) 0%,
+      rgb(255 255 255 / 0) 40%,
+      var(--petal-shade) 100%),
+    var(--petal-color);
+}
+.v-realistic.hero-drift span:nth-child(4n+2)::before {
+  border-radius: 58% 42% 60% 40% / 86% 76% 24% 14%;
+  --petal-shade: rgb(168 96 132 / .34);
+}
+.v-realistic.hero-drift span:nth-child(4n+3)::before {
+  border-radius: 72% 28% 40% 60% / 68% 72% 30% 32%;
+  --petal-shade: rgb(132 86 112 / .26);
+}
+.v-realistic.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 242 247 / .82); }
+.v-realistic.hero-drift span:nth-child(4n+2) { --petal-color: rgb(242 213 227 / .76); }
+.v-realistic.hero-drift span:nth-child(4n+3) { --petal-color: rgb(249 235 243 / .80); }
+.v-realistic.hero-drift span:nth-child(5n) { width: 20px; height: 33px; }
+.v-realistic.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+.v-realistic.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 9px; height: 15px; }
+:root[data-theme="dark"] .v-realistic.hero-drift {
+  --petal-shade: rgb(120 70 96 / .34);
+  --petal-rim: rgb(255 255 255 / .62);
+}
+:root[data-theme="dark"] .v-realistic.hero-drift span {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / .28));
+}
+
+/* ---- 星屑光点 (geo-lightseed) ---- */
+
+.v-geo.hero-drift span {
+  --petal-color: rgb(255 251 253 / .95);
+  --sway: 10px;
+  position: absolute;
+  top: -10%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 5px;
+  height: 5px;
+}
+.v-geo.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 46%,
+      #fff 0 26%,
+      color-mix(in srgb, var(--petal-color) 82%, transparent) 46%,
+      transparent 74%),
+    radial-gradient(circle at 50% 50%,
+      transparent 0 52%,
+      rgb(96 72 90 / .30) 80%,
+      transparent 100%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.v-geo.hero-drift span:nth-child(2n) { --sway: -9px; }
+.v-geo.hero-drift span:nth-child(5n) { --sway: 16px; }
+.v-geo.hero-drift span:nth-child(7n) { --sway: -15px; }
+.v-geo.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+.v-geo.hero-drift span:nth-child(4n)   { --petal-color: rgb(255 246 232 / .92); }
+.v-geo.hero-drift span:nth-child(4n+2) { --petal-color: rgb(238 245 255 / .92); }
+.v-geo.hero-drift span:nth-child(4n+3) { --petal-color: rgb(255 240 247 / .94); }
+.v-geo.hero-drift span:where(:nth-child(5n)) { width: 9px; height: 9px; }
+.v-geo.hero-drift span:where(:nth-child(3n):not(:nth-child(5n))) { width: 6px; height: 6px; }
+.v-geo.hero-drift span:where(:nth-child(3n+2):not(:nth-child(5n))) { width: 3px; height: 3px; }
+.v-geo.hero-drift span:nth-child(6n) { width: 1.6px; height: 10px; }
+
+/* ---- 樱花缺口瓣 · 翻面 (sakura-notch-flip) ---- */
+
+.v-sakura.hero-drift span {
+  --petal-color: rgb(248 228 238 / .78);
+  --petal-back:  rgb(211 122 158 / .85);
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 13px;
+  height: 21px;
+  filter: drop-shadow(0 1px 1.5px rgb(92 28 50 / .34));
+}
+.v-sakura.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--petal-color);
+  background-image:
+    linear-gradient(138deg,
+      rgb(255 255 255 / .6) 0%,
+      rgb(255 255 255 / .1) 20%,
+      rgb(255 255 255 / 0) 44%),
+    radial-gradient(72% 58% at 62% 32%, rgb(255 214 230 / .5), transparent 74%),
+    radial-gradient(128% 86% at 50% 118%, rgb(176 74 116 / .46), transparent 60%);
+  clip-path: polygon(
+    50% 24%, 28% 7%, 14% 11%, 5% 24%, 2% 42%, 3% 60%,
+    9% 77%, 20% 90%, 34% 97%, 50% 99%, 66% 97%, 80% 90%,
+    91% 77%, 97% 60%, 98% 42%, 95% 24%, 86% 11%, 72% 7%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    vk-sakura-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.v-sakura.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .84); --petal-back: rgb(226 156 184 / .82); }
+.v-sakura.hero-drift span:nth-child(4n+2) { --petal-color: rgb(244 218 232 / .75); --petal-back: rgb(203 112 150 / .86); }
+.v-sakura.hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .8);  --petal-back: rgb(218 140 172 / .84); }
+.v-sakura.hero-drift span:nth-child(5n)   { width: 20px; height: 33px; }
+.v-sakura.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 16px; height: 26px; }
+.v-sakura.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) {
+  width: 9px; height: 15px;
+  filter: drop-shadow(0 0 4px rgb(255 190 210 / .3)) opacity(.6);
+}
+@keyframes vk-sakura-sway {
+  0%, 100% { translate: 0 0;                             scale: .92 1;  background-color: var(--petal-color); }
+  14%      { translate: var(--sway) 0;                   scale: .66 1;  background-color: var(--petal-color); }
+  30%      { translate: calc(var(--sway) * .45) 0;       scale: 1 1;    background-color: var(--petal-color); }
+  38%      { translate: calc(var(--sway) * .2) 0;        scale: .16 1;  background-color: var(--petal-color); }
+  41%      { translate: calc(var(--sway) * .05) 0;       scale: -.42 1; background-color: var(--petal-back); }
+  50%      { translate: calc(0px - var(--sway) * .7) 0;  scale: -.92 1; background-color: var(--petal-back); }
+  57%      { translate: calc(0px - var(--sway) * .95) 0; scale: -.28 1; background-color: var(--petal-back); }
+  60%      { translate: calc(0px - var(--sway)) 0;       scale: .2 1;   background-color: var(--petal-color); }
+  74%      { translate: calc(0px - var(--sway) * .5) 0;  scale: .9 1;   background-color: var(--petal-color); }
+  88%      { translate: calc(var(--sway) * .5) 0;        scale: 1 1;    background-color: var(--petal-color); }
+}
+@keyframes vk-sakura-sway-gentle {
+  0%, 100% { translate: 0 0;                      scale: .92 1; }
+  50%      { translate: calc(var(--sway) / 2) 0;  scale: .78 1; }
+}
+
+/* ---- 柳叶晶片 (willow-sliver) ---- */
+
+.v-willow.hero-drift span {
+  --petal-color: rgb(246 224 236 / .72);
+  --sway: 14px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+  width: 10px;
+  height: 45px;
+  filter: drop-shadow(0 1px 5px rgb(255 190 210 / .24));
+}
+.v-willow.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(118deg,
+      rgb(255 255 255 / .60) 0%, rgb(255 255 255 / .12) 28%, rgb(255 255 255 / 0) 50%),
+    linear-gradient(90deg,
+      rgb(158 80 126 / .20) 0%, rgb(158 80 126 / 0) 24%, rgb(158 80 126 / 0) 76%, rgb(158 80 126 / .20) 100%),
+    linear-gradient(162deg,
+      rgb(255 255 255 / 0) 54%, rgb(150 74 120 / .32) 100%),
+    var(--petal-color);
+  clip-path: polygon(52% 1%, 66% 12%, 77% 33%, 79% 52%, 70% 73%, 46% 100%, 32% 79%, 23% 55%, 24% 33%, 37% 11%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    hero-petal-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.v-willow.hero-drift span:nth-child(2n) { --sway: -15px; }
+.v-willow.hero-drift span:nth-child(5n) { --sway: 23px; }
+.v-willow.hero-drift span:nth-child(7n) { --sway: -21px; }
+.v-willow.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+.v-willow.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .74); }
+.v-willow.hero-drift span:nth-child(4n+2) { --petal-color: rgb(240 208 226 / .68); }
+.v-willow.hero-drift span:nth-child(4n+3) { --petal-color: rgb(248 232 240 / .72); }
+.v-willow.hero-drift span:nth-child(5n) { width: 13px; height: 60px; }
+.v-willow.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 12px; height: 54px; }
+.v-willow.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) {
+  width: 7px; height: 32px;
+  filter: drop-shadow(0 1px 4px rgb(255 190 210 / .16));
+}
+
+/* ---- 抽象光斑 · 浮尘 (bokeh-dust) ---- */
+
+.v-bokeh.hero-drift span {
+  --petal-color: rgb(248 228 238 / .78);
+  --sway: 12px;
+  position: absolute;
+  top: -14%;
+  left: var(--x);
+  opacity: 0;
+  width: 9px;
+  height: 9px;
+  animation:
+    hero-drift calc(var(--duration) / 1.5) var(--fall-delay, calc(var(--delay) / 1.5)) linear infinite,
+    hero-petal-speed var(--speed-duration, 29s) var(--speed-delay, 0ms) ease-in-out infinite;
+}
+.v-bokeh.hero-drift span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  clip-path: none;
+  background: radial-gradient(circle at 40% 34%,
+      rgb(255 255 255 / .92) 0 6%,
+      var(--petal-color) 38% 58%,
+      color-mix(in srgb, var(--petal-color) 36%, transparent) 72%,
+      transparent 88%);
+  animation:
+    hero-petal-spin var(--spin-duration, 11s) var(--spin-delay, 0ms) linear infinite,
+    vk-bokeh-sway var(--sway-duration, 24s) var(--sway-delay, 0ms) ease-in-out infinite;
+}
+.v-bokeh.hero-drift span:nth-child(5n) { width: 34px; height: 34px; }
+.v-bokeh.hero-drift span:nth-child(5n)::before {
+  background: radial-gradient(circle at 42% 36%,
+      rgb(255 250 252 / .16) 0 42%,
+      rgb(255 252 250 / .62) 60% 68%,
+      color-mix(in srgb, var(--petal-color) 42%, transparent) 75%,
+      transparent 90%);
+  box-shadow: 0 0 20px 5px color-mix(in srgb, var(--petal-color) 52%, transparent);
+}
+.v-bokeh.hero-drift span:nth-child(3n):not(:nth-child(5n)) { width: 18px; height: 18px; }
+.v-bokeh.hero-drift span:nth-child(3n+2):not(:nth-child(5n)) { width: 5px; height: 5px; }
+.v-bokeh.hero-drift span:nth-child(3n+2):not(:nth-child(5n))::before {
+  background: radial-gradient(circle,
+      rgb(255 255 255 / .95) 0 12%,
+      color-mix(in srgb, var(--petal-color) 82%, transparent) 40%,
+      transparent 72%);
+  box-shadow: 0 0 7px 1px rgb(255 240 246 / .5);
+}
+.v-bokeh.hero-drift span:nth-child(4n)   { --petal-color: rgb(252 240 245 / .8); }
+.v-bokeh.hero-drift span:nth-child(4n+2) { --petal-color: rgb(244 218 232 / .75); }
+.v-bokeh.hero-drift span:nth-child(4n+3) { --petal-color: rgb(250 238 244 / .8); }
+.v-bokeh.hero-drift span:nth-child(2n) { --sway: -15px; }
+.v-bokeh.hero-drift span:nth-child(5n) { --sway: 23px; }
+.v-bokeh.hero-drift span:nth-child(7n) { --sway: -21px; }
+.v-bokeh.hero-drift span:nth-child(7n)::before { animation-direction: reverse, normal; }
+@keyframes vk-bokeh-sway {
+  0%, 100% { translate: 0 0; scale: .82; }
+  35%      { translate: var(--sway) 0; scale: 1.06; }
+  62%      { translate: calc(var(--sway) / 2) 0; scale: .9; }
+  84%      { translate: calc(0px - var(--sway) / 2) 0; scale: .97; }
+}
+@keyframes vk-bokeh-sway-gentle {
+  0%, 100% { translate: 0 0; scale: .8; }
+  50%      { translate: calc(var(--sway) / 2) 0; scale: 1; }
+}
+
+
+/* 慢放：把所有动画时长 ×4，且推迟为 0 —— 用长手属性覆盖各 variant 的 animation 简写。
+   选择器带 .petal-stage 提高权重，确保胜过后置省略顺序的任何 variant 简写。 */
+.slowmo .petal-stage .hero-drift span {
+  animation-duration: calc(var(--duration) / 1.5 * 4), calc(var(--speed-duration, 29s) * 4);
+  animation-delay: 0s, 0s;
+}
+.slowmo .petal-stage .hero-drift span::before {
+  animation-duration: calc(var(--spin-duration, 11s) * 4), calc(var(--sway-duration, 24s) * 4);
+  animation-delay: 0s, 0s;
+}
+.paused .hero-drift span,
+.paused .hero-drift span::before { animation-play-state: paused !important; }
+/* prefers-reduced-motion：镜像站点约定，切到更慢更轻的 gentle 关键帧 */
+@media (prefers-reduced-motion: reduce) {
+  .petal-stage .hero-drift span::before { animation-name: hero-petal-spin-gentle, hero-petal-sway-gentle; }
+  .v-sakura.hero-drift span::before { animation-name: hero-petal-spin-gentle, vk-sakura-sway-gentle; }
+  .v-bokeh.hero-drift span::before { animation-name: hero-petal-spin-gentle, vk-bokeh-sway-gentle; }
+}
+
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+    <defs>
+      <clipPath id="home-petal-5" clipPathUnits="objectBoundingBox"><path transform="scale(.01)" d="M49 10 C61 2 75 2 83 12 C94 24 96 44 88 62 C76 88 57 96 44 100 C43 89 33 84 22 70 C11 56 4 35 13 19 C21 5 38 2 49 10 Z"/></clipPath>
+    </defs>
+  </svg>
+
+  <header class="lab-head">
+    <div>
+      <h1>花瓣方案对比</h1>
+      <p class="sub">五个方向 · 纯 CSS · 沿用现有 36 span 与变量契约</p>
+    </div>
+    <div class="lab-tools">
+      <button class="btn" id="slowmo" type="button" aria-pressed="false">慢放 ×4</button>
+      <button class="btn" id="pause" type="button" aria-pressed="false">暂停</button>
+      <button class="btn" id="theme" type="button" aria-pressed="false">深色主题</button>
+    </div>
+  </header>
+
+  <p class="lab-note">
+    每块面板 100vh，复刻真实环境：同样的 36 个 <code>&lt;span&gt;</code> 与
+    <code>--x/--duration/--delay/--drift</code> 内联变量、同样的 <code>hero-*</code> 关键帧、
+    同样的 <code>petal-motion.js</code> 行为（内联副本，逐面板执行）。底图用站点自身素材，
+    亮/暗交替。花瓣层为 <code>position:absolute</code> 覆盖整块面板，与线上 <code>position:fixed</code> 等价。
+  </p>
+
+  <div class="stage-wrap">
+
+      <section class="petal-stage">
+        <div class="petal-bg" style="background-image:url('../../assets/backgrounds/home-07.webp')"></div>
+        <div class="petal-shade"></div>
+        <div class="hero-drift v-realistic" aria-hidden="true">
+        <span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span>
+        <span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span>
+        <span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span>
+        <span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span>
+        <span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span>
+        <span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span>
+        <span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span>
+        <span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span>
+        <span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span>
+        <span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span>
+        <span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span>
+        <span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span>
+        <span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span>
+        <span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span>
+        <span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span>
+        <span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span>
+        <span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span>
+        <span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span>
+        <span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span>
+        <span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span>
+        <span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span>
+        <span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span>
+        <span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span>
+        <span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span>
+        <span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span>
+        <span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span>
+        <span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span>
+        <span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span>
+        <span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span>
+        <span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span>
+        <span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span>
+        <span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span>
+        <span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span>
+        <span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span>
+        <span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span>
+        <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+        </div>
+        <div class="petal-label">
+          <div class="row"><strong>写实薄花瓣</strong>
+            <span class="tag">realistic-thin-petal</span>
+            <span class="tag">亮底图 home-07</span></div>
+          <p>不对称八值圆角捏出上窄下阔的柔软轮廓；高光+冷暖渐变+内阴影做出厚薄与卷边，亮暗底都靠「白描边/暗侧收口」立住，去掉粉色光晕改中性投影。</p>
+          <p class="honest">纯 CSS，无新标记。放弃现有 SVG 剪影 #home-petal-5（该 def 变为未引用，保留无害）。含 data-theme="dark" 的专属微调。</p>
+        </div>
+      </section>
+
+      <section class="petal-stage">
+        <div class="petal-bg" style="background-image:url('../../assets/backgrounds/home-05.webp')"></div>
+        <div class="petal-shade"></div>
+        <div class="hero-drift v-geo" aria-hidden="true">
+        <span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span>
+        <span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span>
+        <span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span>
+        <span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span>
+        <span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span>
+        <span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span>
+        <span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span>
+        <span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span>
+        <span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span>
+        <span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span>
+        <span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span>
+        <span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span>
+        <span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span>
+        <span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span>
+        <span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span>
+        <span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span>
+        <span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span>
+        <span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span>
+        <span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span>
+        <span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span>
+        <span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span>
+        <span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span>
+        <span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span>
+        <span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span>
+        <span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span>
+        <span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span>
+        <span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span>
+        <span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span>
+        <span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span>
+        <span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span>
+        <span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span>
+        <span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span>
+        <span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span>
+        <span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span>
+        <span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span>
+        <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+        </div>
+        <div class="petal-label">
+          <div class="row"><strong>星屑光点</strong>
+            <span class="tag">geo-lightseed</span>
+            <span class="tag dark">暗底图 home-05</span></div>
+          <p>放弃拟物瓣形，改成 3–9px 柔光尘埃 + 约 1/6 细光丝；亮核+淡灰晕烘进径向渐变，暗照片读作微光、亮照片靠灰晕立住，整体占屏约为原来的 1/5。</p>
+          <p class="honest">纯 CSS，无新标记。此版把运动的横向压扁改读成「呼吸」，仍复用共享的 hero-petal-sway（不新增关键帧）。</p>
+        </div>
+      </section>
+
+      <section class="petal-stage">
+        <div class="petal-bg" style="background-image:url('../../assets/backgrounds/home-07.webp')"></div>
+        <div class="petal-shade"></div>
+        <div class="hero-drift v-sakura" aria-hidden="true">
+        <span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span>
+        <span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span>
+        <span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span>
+        <span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span>
+        <span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span>
+        <span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span>
+        <span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span>
+        <span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span>
+        <span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span>
+        <span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span>
+        <span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span>
+        <span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span>
+        <span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span>
+        <span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span>
+        <span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span>
+        <span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span>
+        <span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span>
+        <span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span>
+        <span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span>
+        <span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span>
+        <span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span>
+        <span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span>
+        <span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span>
+        <span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span>
+        <span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span>
+        <span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span>
+        <span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span>
+        <span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span>
+        <span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span>
+        <span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span>
+        <span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span>
+        <span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span>
+        <span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span>
+        <span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span>
+        <span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span>
+        <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+        </div>
+        <div class="petal-label">
+          <div class="row"><strong>樱花缺口瓣 · 翻面</strong>
+            <span class="tag">sakura-notch-flip</span>
+            <span class="tag">亮底图 home-07</span></div>
+          <p>用 clip-path:polygon() 做出顶端 V 形缺口的樱花瓣，半透明玻璃粉、基部渐深；摆动时侧立翻面并切到更饱和的深玫瑰背面。</p>
+          <p class="honest">需要改动被四页共享的 hero-petal-sway / -gentle 关键帧（页面内以 vk-sakura-* 副本演示）。为遵守「不动标记」，缺口用 CSS polygon 拟合，未新建 SVG 路径。</p>
+        </div>
+      </section>
+
+      <section class="petal-stage">
+        <div class="petal-bg" style="background-image:url('../../assets/backgrounds/home-05.webp')"></div>
+        <div class="petal-shade"></div>
+        <div class="hero-drift v-willow" aria-hidden="true">
+        <span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span>
+        <span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span>
+        <span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span>
+        <span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span>
+        <span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span>
+        <span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span>
+        <span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span>
+        <span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span>
+        <span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span>
+        <span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span>
+        <span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span>
+        <span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span>
+        <span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span>
+        <span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span>
+        <span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span>
+        <span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span>
+        <span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span>
+        <span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span>
+        <span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span>
+        <span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span>
+        <span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span>
+        <span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span>
+        <span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span>
+        <span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span>
+        <span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span>
+        <span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span>
+        <span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span>
+        <span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span>
+        <span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span>
+        <span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span>
+        <span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span>
+        <span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span>
+        <span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span>
+        <span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span>
+        <span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span>
+        <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+        </div>
+        <div class="petal-label">
+          <div class="row"><strong>柳叶晶片</strong>
+            <span class="tag">willow-sliver</span>
+            <span class="tag dark">暗底图 home-05</span></div>
+          <p>尖头尖尾、长宽比约 1:8 的细长薄片，尖边深玫瑰、一道白色高光；旋转时尖端扫出大风弧，配合横向压扁会周期闪成亮线。</p>
+          <p class="honest">纯 CSS，无新标记。10 点多边形拟合曲线，此尺寸下尖端不可见棱角；同样令 #home-petal-5 变为未引用。</p>
+        </div>
+      </section>
+
+      <section class="petal-stage">
+        <div class="petal-bg" style="background-image:url('../../assets/backgrounds/home-07.webp')"></div>
+        <div class="petal-shade"></div>
+        <div class="hero-drift v-bokeh" aria-hidden="true">
+        <span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span>
+        <span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span>
+        <span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span>
+        <span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span>
+        <span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span>
+        <span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span>
+        <span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span>
+        <span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span>
+        <span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span>
+        <span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span>
+        <span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span>
+        <span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span>
+        <span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span>
+        <span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span>
+        <span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span>
+        <span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span>
+        <span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span>
+        <span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span>
+        <span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span>
+        <span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span>
+        <span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span>
+        <span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span>
+        <span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span>
+        <span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span>
+        <span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span>
+        <span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span>
+        <span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span>
+        <span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span>
+        <span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span>
+        <span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span>
+        <span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span>
+        <span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span>
+        <span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span>
+        <span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span>
+        <span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span>
+        <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+        </div>
+        <div class="petal-label">
+          <div class="row"><strong>抽象光斑 · 浮尘</strong>
+            <span class="tag">bokeh-dust</span>
+            <span class="tag">亮底图 home-07</span></div>
+          <p>放弃花瓣轮廓，改成焦外散景光点：白亮核+淡粉晕+柔边，大小悬殊；把视觉语言从「天气」换成「光线」，与摄影壁纸同源、与玻璃面板同调。</p>
+          <p class="honest">需要改动共享的 hero-petal-sway / -gentle 关键帧（页面内以 vk-bokeh-* 副本演示），并整段移除 36 个元素的 filter。</p>
+        </div>
+      </section>
+
+      <section class="petal-stage">
+        <div class="petal-bg" style="background-image:url('../../assets/backgrounds/home-05.webp')"></div>
+        <div class="petal-shade"></div>
+        <div class="hero-drift v-current" aria-hidden="true">
+        <span style="--x: 1%; --duration: 11s; --delay: -5s; --drift: 32px"></span>
+        <span style="--x: 3%; --duration: 13.5s; --delay: -11s; --drift: -25px"></span>
+        <span style="--x: 6%; --duration: 10.5s; --delay: -3s; --drift: 41px"></span>
+        <span style="--x: 8%; --duration: 10.5s; --delay: -2s; --drift: 44px"></span>
+        <span style="--x: 11%; --duration: 12.5s; --delay: -8s; --drift: -38px"></span>
+        <span style="--x: 14%; --duration: 12.5s; --delay: -10s; --drift: -22px"></span>
+        <span style="--x: 16%; --duration: 14s; --delay: -13s; --drift: 22px"></span>
+        <span style="--x: 19%; --duration: 11.5s; --delay: -6s; --drift: -44px"></span>
+        <span style="--x: 21%; --duration: 13s; --delay: -8.5s; --drift: -36px"></span>
+        <span style="--x: 24%; --duration: 13s; --delay: -10s; --drift: 36px"></span>
+        <span style="--x: 27%; --duration: 10s; --delay: -2s; --drift: -30px"></span>
+        <span style="--x: 29%; --duration: 11s; --delay: -3.5s; --drift: 38px"></span>
+        <span style="--x: 32%; --duration: 12s; --delay: -9s; --drift: 47px"></span>
+        <span style="--x: 35%; --duration: 14.5s; --delay: -14s; --drift: -20px"></span>
+        <span style="--x: 38%; --duration: 11.5s; --delay: -5.5s; --drift: 28px"></span>
+        <span style="--x: 41%; --duration: 11s; --delay: -4s; --drift: 28px"></span>
+        <span style="--x: 44%; --duration: 13.5s; --delay: -12s; --drift: -35px"></span>
+        <span style="--x: 46%; --duration: 14.5s; --delay: -12s; --drift: -40px"></span>
+        <span style="--x: 49%; --duration: 10.5s; --delay: -1s; --drift: 42px"></span>
+        <span style="--x: 52%; --duration: 12.5s; --delay: -7s; --drift: -27px"></span>
+        <span style="--x: 55%; --duration: 10s; --delay: -7.5s; --drift: 30px"></span>
+        <span style="--x: 58%; --duration: 14s; --delay: -13.5s; --drift: 38px"></span>
+        <span style="--x: 61%; --duration: 11.5s; --delay: -5.5s; --drift: -41px"></span>
+        <span style="--x: 63%; --duration: 14s; --delay: -4s; --drift: -48px"></span>
+        <span style="--x: 66%; --duration: 13s; --delay: -10.5s; --drift: 24px"></span>
+        <span style="--x: 69%; --duration: 10s; --delay: -2.5s; --drift: -33px"></span>
+        <span style="--x: 71%; --duration: 13.5s; --delay: -1.5s; --drift: -28px"></span>
+        <span style="--x: 74%; --duration: 12s; --delay: -8.5s; --drift: 45px"></span>
+        <span style="--x: 77%; --duration: 14.5s; --delay: -12.5s; --drift: -22px"></span>
+        <span style="--x: 79%; --duration: 12s; --delay: -9.5s; --drift: 32px"></span>
+        <span style="--x: 83%; --duration: 11s; --delay: -3.5s; --drift: 30px"></span>
+        <span style="--x: 86%; --duration: 11.5s; --delay: -9s; --drift: 35px"></span>
+        <span style="--x: 89%; --duration: 13.5s; --delay: -11.5s; --drift: -37px"></span>
+        <span style="--x: 92%; --duration: 13.5s; --delay: -6.5s; --drift: -30px"></span>
+        <span style="--x: 95%; --duration: 10.5s; --delay: -6.5s; --drift: 40px"></span>
+        <span style="--x: 98%; --duration: 12.5s; --delay: -9.5s; --drift: -28px"></span>
+        </div>
+        <div class="petal-label">
+          <div class="row"><strong>现状对照 · 改动前</strong>
+            <span class="tag">current</span>
+            <span class="tag dark">暗底图 home-05</span></div>
+          <p>四页正在使用的方案 5（右侧鼓出风吹形）+ 粉色 drop-shadow；作为对照，方便直接比对新旧。</p>
+          <p class="honest">即当前线上外观，此处仅作为参照，不属于候选方案。</p>
+        </div>
+      </section>
+  </div>
+
+  <footer>lab/petals · 自包含对比页 · 仅用于挑选，未改动任何线上文件</footer>
+
+  <script>
+
+function initPetalLayer(layer) {
+  if (!layer) return;
+  const now = Date.now();
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const petals = [...layer.children];
+  const settings = { opacity: 10, curve: 5, speed: 10 };
+  const pathPoints = [
+    ['--path-125', .125], ['--path-250', .25], ['--path-375', .375],
+    ['--path-500', .5], ['--path-625', .625], ['--path-750', .75],
+    ['--path-875', .875],
+  ];
+  const applySettings = () => {
+    for (const [index, petal] of petals.entries()) {
+      const ordinal = index + 1;
+      const depth = ordinal % 5 === 0 ? 1
+        : ordinal % 3 === 2 ? -1
+          : ((index * 7) % 9 - 4) / 10;
+      const opacity = .42 + depth * settings.opacity * .028;
+      const drift = Number.parseFloat(petal.style.getPropertyValue('--drift')) || 0;
+      const curve = (index % 2 === 0 ? 1 : -1) * settings.curve * 4
+        * (.7 + (index * 5) % 8 * .1);
+      const endX = drift + 240;
+      petal.style.setProperty('--petal-opacity', opacity.toFixed(3));
+      for (const [property, progress] of pathPoints) {
+        const bend = Math.sin(2 * Math.PI * progress) + .3 * Math.sin(4 * Math.PI * progress);
+        petal.style.setProperty(property, `${(endX * progress + curve * bend).toFixed(2)}px`);
+      }
+      const swing = settings.speed * 11 * (.7 + (index * 3) % 8 * .1);
+      petal.style.setProperty('--speed-swing', `${swing.toFixed(2)}px`);
+    }
+  };
+  for (const [index, petal] of petals.entries()) {
+    const duration = Number.parseFloat(petal.style.getPropertyValue('--duration')) * 1000;
+    if (!Number.isFinite(duration) || duration <= 0) continue;
+    const delay = Number.parseFloat(petal.style.getPropertyValue('--delay')) * 1000 || 0;
+    const spinDuration = (9000 + (index * 1511) % 6500) * (reducedMotion ? 1.5 : 1);
+    const swayDuration = (19000 + (index * 2531) % 14000) * (reducedMotion ? 1.5 : 1);
+    const speedDuration = 21000 + (index * 2677) % 19000;
+    petal.style.setProperty('--fall-delay', `${delay / 1.5 - now % (duration / 1.5)}ms`);
+    petal.style.setProperty('--spin-duration', `${spinDuration}ms`);
+    petal.style.setProperty('--spin-delay', `${-((now + index * 1637) % spinDuration)}ms`);
+    petal.style.setProperty('--sway-duration', `${swayDuration}ms`);
+    petal.style.setProperty('--sway-delay', `${-((now + index * 3187) % swayDuration)}ms`);
+    petal.style.setProperty('--speed-duration', `${speedDuration}ms`);
+    petal.style.setProperty('--speed-delay', `${-((now + index * 2741) % speedDuration)}ms`);
+  }
+  applySettings();
+  layer.classList.add('is-ready');
+}
+document.querySelectorAll('.petal-stage .hero-drift').forEach(initPetalLayer);
+
+/* controls */
+const root = document.documentElement;
+function bindToggle(id, cls) {
+  const btn = document.getElementById(id);
+  btn.addEventListener('click', () => {
+    const on = btn.getAttribute('aria-pressed') === 'true';
+    btn.setAttribute('aria-pressed', String(!on));
+    root.classList.toggle(cls, !on);
+  });
+}
+bindToggle('slowmo', 'slowmo');
+bindToggle('pause', 'paused');
+
+/* theme toggle: 切换 data-theme，并记录到 localStorage */
+const themeBtn = document.getElementById('theme');
+const syncThemeBtn = () => {
+  const dark = root.getAttribute('data-theme') === 'dark';
+  themeBtn.setAttribute('aria-pressed', String(dark));
+};
+themeBtn.addEventListener('click', () => {
+  const dark = root.getAttribute('data-theme') === 'dark';
+  const next = dark ? 'light' : 'dark';
+  root.setAttribute('data-theme', next);
+  try { localStorage.setItem('petal-lab-theme', next); } catch (e) {}
+  syncThemeBtn();
+});
+syncThemeBtn();
+
+  </script>
+</body>
+</html>

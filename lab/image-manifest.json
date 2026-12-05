@@ -1,0 +1,68 @@
+[
+ {
+  "from": "assets/backgrounds/home-lower-light.png",
+  "to": "assets/backgrounds/home-lower-light.webp",
+  "before": 2008460,
+  "after": 64928
+ },
+ {
+  "from": "assets/backgrounds/home-lower-dark.png",
+  "to": "assets/backgrounds/home-lower-dark.webp",
+  "before": 1815171,
+  "after": 61552
+ },
+ {
+  "from": "assets/backgrounds/home-01.jpg",
+  "to": "assets/backgrounds/home-01.webp",
+  "before": 320380,
+  "after": 119338
+ },
+ {
+  "from": "assets/backgrounds/home-02.jpg",
+  "to": "assets/backgrounds/home-02.webp",
+  "before": 427484,
+  "after": 253310
+ },
+ {
+  "from": "assets/backgrounds/home-03.jpg",
+  "to": "assets/backgrounds/home-03.webp",
+  "before": 1392199,
+  "after": 122156
+ },
+ {
+  "from": "assets/backgrounds/home-04.jpg",
+  "to": "assets/backgrounds/home-04.webp",
+  "before": 1701687,
+  "after": 194818
+ },
+ {
+  "from": "assets/backgrounds/home-05.jpg",
+  "to": "assets/backgrounds/home-05.webp",
+  "before": 1907506,
+  "after": 125984
+ },
+ {
+  "from": "assets/backgrounds/home-06.jpg",
+  "to": "assets/backgrounds/home-06.webp",
+  "before": 3524731,
+  "after": 267100
+ },
+ {
+  "from": "assets/backgrounds/home-07.jpg",
+  "to": "assets/backgrounds/home-07.webp",
+  "before": 985185,
+  "after": 291596
+ },
+ {
+  "from": "assets/backgrounds/home-08.png",
+  "to": "assets/backgrounds/home-08.webp",
+  "before": 1721746,
+  "after": 136800
+ },
+ {
+  "from": "assets/profile/avatar-lobster.jpg",
+  "to": "assets/profile/avatar-lobster.webp",
+  "before": 638831,
+  "after": 2506
+ }
+]

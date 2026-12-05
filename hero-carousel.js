@@ -1,13 +1,13 @@
 (() => {
   const slides = [
-    'assets/backgrounds/home-01.jpg',
-    'assets/backgrounds/home-02.jpg',
-    'assets/backgrounds/home-03.jpg',
-    'assets/backgrounds/home-04.jpg',
-    'assets/backgrounds/home-05.jpg',
-    'assets/backgrounds/home-06.jpg',
-    'assets/backgrounds/home-07.jpg',
-    'assets/backgrounds/home-08.png',
+    'assets/backgrounds/home-01.webp',
+    'assets/backgrounds/home-02.webp',
+    'assets/backgrounds/home-03.webp',
+    'assets/backgrounds/home-04.webp',
+    'assets/backgrounds/home-05.webp',
+    'assets/backgrounds/home-06.webp',
+    'assets/backgrounds/home-07.webp',
+    'assets/backgrounds/home-08.webp',
   ];
   const interval = 8000;
 

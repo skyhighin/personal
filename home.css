@@ -289,6 +289,12 @@ body[data-page="home"] > footer { margin-top: 0; }
   .hero-random-btn { width: 38px; height: 38px; }
 }
 
+/* 761–1000px 这段三列太窄，卡片正文被挤成每行一两个字。
+   先降到两列，到 760px 再变单列（见上面的窄屏块）。 */
+@media (max-width: 1000px) and (min-width: 761px) {
+  .home-content-shell .home-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .hero-drift span::before { animation-name: hero-petal-spin-gentle, hero-petal-sway-gentle; }

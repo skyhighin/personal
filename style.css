@@ -13,7 +13,7 @@
   --map-surface: #f8fcff;
   --province: #eef7fc;
   --province-stroke: #91aabc;
-  --province-name: #647d8c;
+  --province-name: #506873;
   --map-leader: #85a6bd;
   --pin: #2477b0;
   --pin-hover: #123c65;
@@ -70,8 +70,8 @@
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 html { scroll-behavior: smooth; }
 body { min-height: 100vh; margin: 0; color: var(--text); background: var(--surface); font-family: "Source Han Sans SC VF", "Source Han Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 16px; line-height: 1.8; }
-.site-wallpaper { position: fixed; z-index: 0; inset: 0; background: url("assets/backgrounds/home-lower-light.png") center / cover no-repeat; pointer-events: none; }
-:root[data-theme="dark"] .site-wallpaper { background-image: url("assets/backgrounds/home-lower-dark.png"); }
+.site-wallpaper { position: fixed; z-index: 0; inset: 0; background: url("assets/backgrounds/home-lower-light.webp") center / cover no-repeat; pointer-events: none; }
+:root[data-theme="dark"] .site-wallpaper { background-image: url("assets/backgrounds/home-lower-dark.webp"); }
 body > main, body > .page-hero, body > footer { position: relative; z-index: 1; }
 main:not(.home-main), footer { width: min(100% - 64px, 1000px); margin-inline: auto; }
 .site-header {
@@ -453,6 +453,8 @@ h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
 .gpa-chart svg circle { transition: r .15s ease, filter .15s ease; }
 .gpa-chart svg .gpa-point { cursor: default; }
 .gpa-chart svg .gpa-point:focus-visible { outline: none; }
+/* 键盘聚焦时给圆点加一圈描边 —— 原来只靠虚线和变色，聚焦位置不够明确。 */
+.gpa-chart svg .gpa-point:focus-visible .gpa-point-dot { stroke: var(--link); stroke-width: 2.5; paint-order: stroke; }
 .gpa-chart svg .gpa-guide { stroke: var(--chart-line); stroke-width: 1.3; stroke-dasharray: 5 5; opacity: 0; pointer-events: none; transition: opacity .15s ease; }
 .gpa-chart svg .gpa-hit { fill: transparent; stroke: none; pointer-events: all; }
 .gpa-chart svg .gpa-point:is(:hover, :focus-visible) .gpa-guide { opacity: .7; }
@@ -678,4 +680,45 @@ body[data-page="about"] .page-hero .hero-waves { bottom: -40px; }
 @media (prefers-reduced-motion: reduce) {
   .site-header, .site-header::before, .site-header::after, .site-name::before { transition: none; }
   .province, .province-name { transition: none; }
+}
+
+/* ---------------------------------------------------------------
+   站内切页的等待反馈
+   换页是异步 fetch，慢的时候点导航像没反应。这里在视口顶部走一条细进度线，
+   由 site-navigation.js 写在 :root 上的 data-navigating 控制。
+   出现带 200ms 延迟，所以通常的快速切换不会闪一下。
+   --------------------------------------------------------------- */
+body::after {
+  content: "";
+  position: fixed; z-index: 80; top: 0; left: 0;
+  width: 40%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--link), transparent);
+  opacity: 0; pointer-events: none;
+  transition: opacity .12s ease;
+}
+:root[data-navigating] body::after {
+  opacity: 1;
+  transition-delay: .2s;
+  animation: nav-progress-run 1.1s ease-in-out infinite;
+}
+@keyframes nav-progress-run {
+  0%   { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-navigating] body::after { animation: none; width: 100%; opacity: .45; }
+}
+
+/* ---------------------------------------------------------------
+   按压反馈
+   触屏没有 hover，按下必须有回应，否则像没点中。做法是轻微缩小 +
+   把过渡压到 80ms：按下去很快、松手回到元素自己的 150ms。
+   角色栏排除在外 —— 它有自己的拖拽定位逻辑。
+   --------------------------------------------------------------- */
+:is(a[href], button:not(:disabled), [role="button"]):not(.hero-char):active {
+  transform: scale(.97);
+  transition-duration: 80ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(a[href], button:not(:disabled), [role="button"]):not(.hero-char):active { transform: none; }
 }
